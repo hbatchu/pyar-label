@@ -23,6 +23,14 @@ export function ProductCard({ product, priority = false }: { product: ProductCar
           {hover && (
             <Image src={hover.url} alt="" fill sizes={IMAGE_SIZES} className="object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
           )}
+          <div className="absolute left-0 top-0 flex flex-col items-start gap-1">
+            {product.isNew && (
+              <span className="bg-sage-500 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-ivory-50">New</span>
+            )}
+            {priceDisplay(product.price, product.compareAtPrice).save > 0 && (
+              <span className="bg-maroon-600 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-ivory-50">Sale</span>
+            )}
+          </div>
           <div className="absolute bottom-0 left-0 flex flex-col items-start">
             <Badges stats={stats} />
             {product.outOfStock && <span className="bg-ink-900 px-2.5 py-1 text-sm text-ivory-100">Sold out</span>}

@@ -92,6 +92,7 @@ export async function toCards(products: CardProduct[]) {
     subtitle: p.subtitle,
     price: Number(p.basePrice),
     compareAtPrice: p.compareAtPrice ? Number(p.compareAtPrice) : null,
+    isNew: p.publishedAt ? Date.now() - p.publishedAt.getTime() < 21 * 24 * 60 * 60 * 1000 : false,
     images: p.media.map((m) => ({ url: m.url, alt: m.altText })),
     outOfStock: !p.variants.some((v) => v.inventoryItems.some((i) => i.quantity > i.reserved)),
     stats: stats.get(p.id),
