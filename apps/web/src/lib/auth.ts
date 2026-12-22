@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { prisma } from './db';
 import { sendEmail } from './email';
 import { renderMagicLinkEmail } from './emails/magic-link';
-import type { UserRole } from '@prisma/client';
+import type { PrismaClient, UserRole } from '@prisma/client';
 
 declare module 'next-auth' {
   interface Session extends DefaultSession {
@@ -32,7 +32,9 @@ const credentialsSchema = z.object({
 });
 
 export const authOptions: NextAuthOptions = {
-  adapter: PrismaAdapter(prisma),
+  // prisma is an extended client (connection-retry); the adapter only uses model
+  // operations, which the extension preserves at runtime.
+  adapter: PrismaAdapter(prisma as unknown as PrismaClient),
   session: { strategy: 'jwt', maxAge: 30 * 24 * 60 * 60 },
   pages: {
     signIn: '/login',

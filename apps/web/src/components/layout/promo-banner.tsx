@@ -3,6 +3,11 @@ import { prisma } from '@/lib/db';
 
 export const DEFAULT_PROMO = 'Free shipping across India on every order';
 
+/** Static default bar — also the streaming fallback while the DB is queried. */
+export function PromoBarFallback() {
+  return <p className="bg-maroon-600 px-4 py-2 text-center text-sm text-ivory-100">{DEFAULT_PROMO}</p>;
+}
+
 /**
  * Top-of-store announcement bar. Shows the admin-configured sale banner when
  * one is active and in its date window, else the default free-shipping line.
@@ -22,9 +27,7 @@ export async function PromoBanner() {
   });
 
   if (!banner) {
-    return (
-      <p className="bg-maroon-600 px-4 py-2 text-center text-sm text-ivory-100">{DEFAULT_PROMO}</p>
-    );
+    return <PromoBarFallback />;
   }
 
   const content = (
