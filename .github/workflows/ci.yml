@@ -52,8 +52,10 @@ jobs:
           --health-timeout 5s
           --health-retries 5
 
+    # NOTE: do NOT set NODE_ENV=production here — it would make `npm ci` skip
+    # devDependencies (prisma, typescript, tailwind, tsx), breaking the build.
+    # `next build` compiles in production mode on its own.
     env:
-      NODE_ENV: production
       NEXT_TELEMETRY_DISABLED: '1'
       DATABASE_URL: postgresql://pyar:pyar@localhost:5432/pyar?schema=public
       DIRECT_URL: postgresql://pyar:pyar@localhost:5432/pyar?schema=public
