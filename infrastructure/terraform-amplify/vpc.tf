@@ -54,7 +54,7 @@ resource "aws_route_table_association" "public" {
 # PrivateLink, and replace this with an SG referencing the compute's SG.
 resource "aws_security_group" "db" {
   name        = "${local.name}-amp-db-sg"
-  description = "Aurora PG — public TLS access for Amplify SSR"
+  description = "Aurora PG - public TLS access for Amplify SSR"
   vpc_id      = aws_vpc.main.id
 
   ingress {

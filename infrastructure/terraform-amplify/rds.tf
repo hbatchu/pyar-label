@@ -37,7 +37,7 @@ resource "aws_rds_cluster" "aurora" {
   cluster_identifier              = "${local.name}-amp-aurora"
   engine                          = "aurora-postgresql"
   engine_mode                     = "provisioned"
-  engine_version                  = "15.8" # 15.7+ required for min_capacity = 0
+  engine_version                  = "15.20" # 15.7+ required for min_capacity = 0
   database_name                   = "pyar"
   master_username                 = "pyar"
   master_password                 = random_password.db.result
