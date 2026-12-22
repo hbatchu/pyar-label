@@ -2,6 +2,10 @@ import type { MetadataRoute } from 'next';
 import { prisma } from '@/lib/db';
 import { SITE_URL } from '@/lib/seo';
 
+// Generated at request time (it queries the DB), never prerendered at build —
+// the serverless DB may be paused during the build.
+export const dynamic = 'force-dynamic';
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [products, collections, pages, posts] = await Promise.all([
     prisma.product.findMany({

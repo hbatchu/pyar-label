@@ -1,7 +1,9 @@
 import { prisma } from '@/lib/db';
 import { SITE_URL, SITE_NAME, absoluteUrl } from '@/lib/seo';
 
-export const revalidate = 3600; // refresh hourly
+// Generated at request time (it queries the DB), never prerendered at build —
+// the serverless DB may be paused during the build.
+export const dynamic = 'force-dynamic';
 
 const esc = (s: string) =>
   s.replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]!));
