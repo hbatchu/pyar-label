@@ -1,0 +1,78 @@
+name: CI
+
+# Typecheck + build on every push and PR. Keeps main green; the separate
+# deploy workflow handles releases.
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  typecheck:
+    name: Typecheck
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate   # needed for @prisma/client types
+      - run: npm run typecheck
+
+  build:
+    name: Build
+    needs: typecheck
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+
+    # Throwaway DB so `next build` can run even if a route prerenders with Prisma.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: pyar
+          POSTGRES_PASSWORD: pyar
+          POSTGRES_DB: pyar
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pyar"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      NODE_ENV: production
+      NEXT_TELEMETRY_DISABLED: '1'
+      DATABASE_URL: postgresql://pyar:pyar@localhost:5432/pyar?schema=public
+      DIRECT_URL: postgresql://pyar:pyar@localhost:5432/pyar?schema=public
+      # Non-secret build-time values; real values live in the deploy env.
+      NEXTAUTH_SECRET: ci-placeholder-not-a-real-secret
+      NEXTAUTH_URL: http://localhost:3000
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      NEXT_PUBLIC_SITE_NAME: Pyar — The Ethnic Label
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+      - name: Create schema on the throwaway DB
+        run: npx prisma db push --skip-generate
+      - name: Next.js build
+        run: npm run build
