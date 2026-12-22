@@ -1,0 +1,12 @@
+{
+  "name": "Pyar — The Ethnic Label",
+  "short_name": "Pyar",
+  "description": "Handcrafted Indian ethnic wear — lehengas, sarees, anarkalis.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FBF4E6",
+  "theme_color": "#6B0F1A",
+  "icons": [
+    { "src": "/images/logo.jpg", "sizes": "1259x1246", "type": "image/jpeg", "purpose": "any" }
+  ]
+}

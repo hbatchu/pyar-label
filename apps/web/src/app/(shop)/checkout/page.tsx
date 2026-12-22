@@ -1,0 +1,80 @@
+import { redirect } from 'next/navigation';
+import Script from 'next/script';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
+import { getCart, computeTotals } from '@/lib/cart';
+import { formatInr } from '@/lib/format';
+import { buildMetadata } from '@/lib/seo';
+import { CheckoutForm } from '@/components/shop/checkout-form';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = buildMetadata({
+  title: 'Secure Checkout',
+  path: '/checkout',
+  noIndex: true,
+});
+
+export default async function CheckoutPage() {
+  const session = await getServerSession(authOptions);
+  const cart = await getCart(session?.user?.id);
+  if (cart.lines.length === 0) redirect('/cart');
+
+  const totals = computeTotals(cart);
+  const prefill = session?.user
+    ? { email: session.user.email ?? '', name: session.user.name ?? '' }
+    : { email: '', name: '' };
+
+  return (
+    <>
+      <Script
+        src="https://sdk.cashfree.com/js/v3/cashfree.js"
+        strategy="afterInteractive"
+      />
+
+      <div className="container py-10">
+        <h1 className="font-display text-display-lg text-maroon-600">Checkout</h1>
+
+        <div className="mt-8 grid gap-10 lg:grid-cols-[1.4fr,1fr]">
+          <CheckoutForm
+            prefill={prefill}
+            cashfreeMode={process.env.NEXT_PUBLIC_CASHFREE_MODE ?? 'sandbox'}
+          />
+
+          <aside className="h-fit border border-ivory-300 bg-ivory-50 p-6 lg:sticky lg:top-32">
+            <h2 className="font-serif text-xl text-ink-900">Your order</h2>
+            <ul className="mt-6 divide-y divide-ivory-300">
+              {cart.lines.map((l) => (
+                <li key={l.id} className="flex justify-between py-3 text-sm">
+                  <div>
+                    <div className="font-medium text-ink-900">{l.variant.product.title}</div>
+                    <div className="text-xs text-ink-500">
+                      {l.variant.title} · Qty {l.quantity}
+                    </div>
+                  </div>
+                  <div className="text-maroon-600">{formatInr(Number(l.unitPrice) * l.quantity)}</div>
+                </li>
+              ))}
+            </ul>
+            <dl className="mt-6 space-y-2 text-sm">
+              <Row label="Subtotal" value={formatInr(totals.subtotal)} />
+              {totals.discount > 0 && <Row label="Discount" value={`− ${formatInr(totals.discount)}`} />}
+              <Row label="Shipping" value={totals.shipping === 0 ? 'Free' : formatInr(totals.shipping)} />
+              <Row label="Includes GST" value={formatInr(totals.tax)} />
+              <div className="border-t border-ivory-300 pt-3" />
+              <Row label="Total" value={formatInr(totals.grandTotal)} bold />
+            </dl>
+          </aside>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
+  return (
+    <div className={`flex justify-between ${bold ? 'text-base font-semibold text-maroon-600' : 'text-ink-700'}`}>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+    </div>
+  );
+}

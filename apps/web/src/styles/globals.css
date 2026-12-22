@@ -1,0 +1,155 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* Stop iOS from auto-resizing text on orientation change. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  background: theme('colors.ivory.100');
+  color: theme('colors.ink.900');
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+/* Remove the grey flash when tapping links/buttons on touch devices. */
+a, button, [role='button'], input, select, textarea, label {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Keep media fluid inside their containers on small screens. */
+img, video, svg {
+  max-width: 100%;
+}
+
+/* On phones, never let a text field render below 16px — Safari zooms the
+   whole page in when a focused input is smaller, which feels broken. */
+@media (max-width: 640px) {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+::selection {
+  background: theme('colors.maroon.600');
+  color: theme('colors.ivory.100');
+}
+
+/* Brand ornament divider — gold flourish between sections */
+.pyar-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 2rem auto;
+  color: theme('colors.gold.400');
+}
+.pyar-divider::before,
+.pyar-divider::after {
+  content: '';
+  flex: 0 0 48px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, theme('colors.gold.400'));
+}
+.pyar-divider::after {
+  background: linear-gradient(90deg, theme('colors.gold.400'), transparent);
+}
+
+/* Shimmer for skeletons */
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    theme('colors.ivory.200') 25%,
+    theme('colors.ivory.300') 50%,
+    theme('colors.ivory.200') 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 2s linear infinite;
+}
+
+@keyframes shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Subtle paper grain for hero sections */
+.paper-grain {
+  background-color: theme('colors.ivory.100');
+  background-image:
+    radial-gradient(rgba(201, 164, 73, 0.07) 1px, transparent 1px),
+    radial-gradient(rgba(107, 15, 26, 0.04) 1px, transparent 1px);
+  background-size: 24px 24px, 48px 48px;
+  background-position: 0 0, 12px 12px;
+}
+
+/* Reusable utility: elegant underlined link */
+.link-elegant {
+  position: relative;
+  display: inline-block;
+  padding-bottom: 2px;
+}
+.link-elegant::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0.3);
+  transform-origin: left;
+  transition: transform 0.3s ease;
+}
+.link-elegant:hover::after {
+  transform: scaleX(1);
+}
+
+/* Hide scrollbars (carousels) */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Light sweep across the logo, clipped to the letterforms */
+.logo-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 42%, rgba(255, 232, 170, 0.95) 50%, transparent 58%);
+  background-size: 300% 100%;
+  background-position: 120% 0;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  animation: logo-sheen 7s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes logo-sheen {
+  0%, 55% { background-position: 120% 0; }
+  85%, 100% { background-position: -20% 0; }
+}
+.logo-reveal { animation: logo-reveal 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes logo-reveal {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Mirror-arch frame, after the arched mirror in PYAR's videos */
+.arch { border-radius: 999px 999px 0 0; }
+
+:focus-visible { outline: 2px solid theme('colors.maroon.500'); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  html { scroll-behavior: auto; }
+  .logo-sheen { display: none; }
+}

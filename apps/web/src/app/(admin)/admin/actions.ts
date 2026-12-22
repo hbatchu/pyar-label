@@ -1,0 +1,322 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { getServerSession } from 'next-auth';
+import { z } from 'zod';
+import { authOptions } from '@/lib/auth';
+import { prisma } from '@/lib/db';
+import { slugify } from '@/lib/format';
+import { DRESS_TYPES } from '@/lib/brand';
+import { reindexProductSafe } from '@/lib/search-sync';
+
+async function requireStaff() {
+  const session = await getServerSession(authOptions);
+  if (!session?.user || !['ADMIN', 'SUPERADMIN', 'STAFF'].includes(session.user.role)) throw new Error('Not allowed');
+}
+
+const productSchema = z.object({
+  id: z.string().cuid(),
+  price: z.coerce.number().int().positive().max(1_000_000),
+  offlineUnitsSold: z.coerce.number().int().min(0).max(1_000_000),
+  status: z.enum(['ACTIVE', 'DRAFT', 'ARCHIVED']),
+});
+
+export async function updateProduct(form: FormData) {
+  await requireStaff();
+  const { id, price, offlineUnitsSold, status } = productSchema.parse(Object.fromEntries(form));
+  const current = await prisma.product.findUniqueOrThrow({ where: { id }, select: { basePrice: true, publishedAt: true } });
+  await prisma.$transaction([
+    prisma.product.update({
+      where: { id },
+      data: { basePrice: price, offlineUnitsSold, status, publishedAt: current.publishedAt ?? (status === 'ACTIVE' ? new Date() : null) },
+    }),
+    // Sizes priced the same as the product follow it; a size with its own price keeps it.
+    prisma.productVariant.updateMany({ where: { productId: id, price: current.basePrice }, data: { price } }),
+  ]);
+  reindexProductSafe(id);
+  revalidatePath('/', 'layout');
+}
+
+// =============================================================
+// CREATE PRODUCT  (with "dress code" / garment type)
+// =============================================================
+const STD_SIZES = ['M', 'L', 'XL', 'XXL'];
+
+const createProductSchema = z.object({
+  title: z.string().trim().min(2).max(160),
+  slug: z.string().trim().max(160).optional(),
+  subtitle: z.string().trim().max(160).optional(),
+  description: z.string().trim().min(5).max(5000),
+  price: z.coerce.number().int().positive().max(1_000_000),
+  compareAtPrice: z.coerce.number().int().min(0).max(1_000_000).optional(),
+  dressType: z.enum(DRESS_TYPES.map((d) => d.handle) as [string, ...string[]]),
+  fabric: z.string().trim().max(120).optional(),
+  workType: z.string().trim().max(120).optional(),
+  color: z.string().trim().max(60).optional(),
+  sizes: z.string().trim().max(200).optional(),
+  stock: z.coerce.number().int().min(0).max(100_000),
+  images: z.string().trim().max(4000).optional(),
+  status: z.enum(['ACTIVE', 'DRAFT', 'ARCHIVED']),
+  featured: z.coerce.boolean().optional(),
+});
+
+export async function createProduct(form: FormData) {
+  await requireStaff();
+  const data = createProductSchema.parse({
+    ...Object.fromEntries(form),
+    featured: form.get('featured') === 'on',
+  });
+
+  // Unique slug
+  const base = slugify(data.slug || data.title) || `product-${Date.now()}`;
+  let slug = base;
+  for (let i = 2; await prisma.product.findUnique({ where: { slug }, select: { id: true } }); i++) {
+    slug = `${base}-${i}`;
+  }
+
+  const sizes = (data.sizes ? data.sizes.split(/[,\n]/).map((s) => s.trim()).filter(Boolean) : STD_SIZES);
+  const finalSizes = sizes.length ? sizes : STD_SIZES;
+  const imageUrls = (data.images ?? '')
+    .split(/[\n,]/)
+    .map((u) => u.trim())
+    .filter(Boolean);
+
+  // Where the product lives: its own collection + "new-arrivals" + "all".
+  const wantedHandles = Array.from(new Set([data.dressType, 'new-arrivals', 'all']));
+  const collections = await prisma.collection.findMany({
+    where: { handle: { in: wantedHandles } },
+    select: { id: true, handle: true },
+  });
+  const category = await prisma.category.findUnique({ where: { slug: data.dressType }, select: { id: true } });
+
+  // Inventory needs a stock location.
+  const location =
+    (await prisma.location.findFirst({ select: { id: true } })) ??
+    (await prisma.location.create({ data: { code: 'MAIN', name: 'PYAR stock room' }, select: { id: true } }));
+
+  const skuBase = slug.toUpperCase().replace(/[^A-Z0-9]+/g, '-').slice(0, 24);
+  const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+
+  const created = await prisma.product.create({
+    data: {
+      slug,
+      title: data.title,
+      subtitle: data.subtitle || null,
+      description: data.description,
+      fabric: data.fabric || null,
+      workType: data.workType || null,
+      style: [DRESS_TYPES.find((d) => d.handle === data.dressType)?.label ?? data.dressType],
+      basePrice: data.price,
+      compareAtPrice: data.compareAtPrice && data.compareAtPrice > 0 ? data.compareAtPrice : null,
+      status: data.status,
+      featured: data.featured ?? false,
+      publishedAt: data.status === 'ACTIVE' ? new Date() : null,
+      media: {
+        create: imageUrls.map((url, i) => ({
+          url,
+          altText: `${data.title}${data.color ? ` in ${data.color.toLowerCase()}` : ''}, view ${i + 1}`,
+          position: i,
+        })),
+      },
+      ...(category ? { categories: { create: [{ categoryId: category.id }] } } : {}),
+      collections: { create: collections.map((c) => ({ collectionId: c.id })) },
+      variants: {
+        create: finalSizes.map((size, i) => ({
+          sku: `PYAR-${skuBase}-${size.toUpperCase().replace(/[^A-Z0-9]+/g, '')}-${rand}`,
+          title: size,
+          size,
+          color: data.color || null,
+          price: data.price,
+          compareAtPrice: data.compareAtPrice && data.compareAtPrice > 0 ? data.compareAtPrice : null,
+          position: i,
+          inventoryItems: { create: { locationId: location.id, quantity: data.stock } },
+        })),
+      },
+    },
+  });
+
+  reindexProductSafe(created.id);
+  revalidatePath('/', 'layout');
+  redirect('/admin/products');
+}
+
+// =============================================================
+// COUPONS
+// =============================================================
+const toDateOrNull = (v: FormDataEntryValue | null) => {
+  const s = typeof v === 'string' ? v.trim() : '';
+  return s ? new Date(s) : null;
+};
+const toNumOrNull = (v: FormDataEntryValue | null) => {
+  const s = typeof v === 'string' ? v.trim() : '';
+  return s === '' ? null : Number(s);
+};
+
+const couponSchema = z.object({
+  code: z.string().trim().min(3).max(32),
+  title: z.string().trim().max(120).optional(),
+  type: z.enum(['PERCENTAGE', 'FIXED', 'FREE_SHIPPING']),
+  value: z.coerce.number().min(0).max(1_000_000),
+});
+
+export async function saveCoupon(form: FormData) {
+  await requireStaff();
+  const parsed = couponSchema.parse(Object.fromEntries(form));
+  const code = parsed.code.toUpperCase();
+  const data = {
+    title: parsed.title || null,
+    type: parsed.type,
+    value: parsed.type === 'FREE_SHIPPING' ? 0 : parsed.value,
+    minCartTotal: toNumOrNull(form.get('minCartTotal')),
+    maxDiscount: toNumOrNull(form.get('maxDiscount')),
+    usageLimit: (() => {
+      const n = toNumOrNull(form.get('usageLimit'));
+      return n == null ? null : Math.trunc(n);
+    })(),
+    startsAt: toDateOrNull(form.get('startsAt')),
+    endsAt: toDateOrNull(form.get('endsAt')),
+    active: form.get('active') === 'on',
+  };
+  await prisma.coupon.upsert({ where: { code }, create: { code, ...data }, update: data });
+  revalidatePath('/admin/coupons');
+}
+
+export async function toggleCoupon(form: FormData) {
+  await requireStaff();
+  const id = z.string().cuid().parse(form.get('id'));
+  const c = await prisma.coupon.findUniqueOrThrow({ where: { id }, select: { active: true } });
+  await prisma.coupon.update({ where: { id }, data: { active: !c.active } });
+  revalidatePath('/admin/coupons');
+}
+
+export async function deleteCoupon(form: FormData) {
+  await requireStaff();
+  await prisma.coupon.delete({ where: { id: z.string().cuid().parse(form.get('id')) } });
+  revalidatePath('/admin/coupons');
+}
+
+// =============================================================
+// PROMO BANNER (sale / exclusive discount bar)
+// =============================================================
+const PROMO_PLACEMENT = 'promo_bar';
+
+export async function saveBanner(form: FormData) {
+  await requireStaff();
+  const title = String(form.get('title') ?? '').trim();
+  if (title.length < 2) throw new Error('Banner needs a message');
+  const data = {
+    placement: PROMO_PLACEMENT,
+    title,
+    subtitle: String(form.get('subtitle') ?? '').trim() || null,
+    linkUrl: String(form.get('linkUrl') ?? '').trim() || null,
+    cta: String(form.get('cta') ?? '').trim() || null,
+    imageUrl: '', // text promo bar — no image
+    active: form.get('active') === 'on',
+    startsAt: toDateOrNull(form.get('startsAt')),
+    endsAt: toDateOrNull(form.get('endsAt')),
+  };
+  const id = String(form.get('id') ?? '').trim();
+  if (id) await prisma.banner.update({ where: { id }, data });
+  else await prisma.banner.create({ data });
+  revalidatePath('/', 'layout');
+}
+
+export async function toggleBanner(form: FormData) {
+  await requireStaff();
+  const id = z.string().cuid().parse(form.get('id'));
+  const b = await prisma.banner.findUniqueOrThrow({ where: { id }, select: { active: true } });
+  await prisma.banner.update({ where: { id }, data: { active: !b.active } });
+  revalidatePath('/', 'layout');
+}
+
+export async function deleteBanner(form: FormData) {
+  await requireStaff();
+  await prisma.banner.delete({ where: { id: z.string().cuid().parse(form.get('id')) } });
+  revalidatePath('/', 'layout');
+}
+
+// =============================================================
+// BLOG POSTS
+// =============================================================
+const postSchema = z.object({
+  title: z.string().trim().min(2).max(200),
+  slug: z.string().trim().max(200).optional(),
+  excerpt: z.string().trim().max(500).optional(),
+  bodyMarkdown: z.string().trim().min(1),
+  coverImage: z.string().trim().max(600).optional(),
+  author: z.string().trim().max(120).optional(),
+  tags: z.string().trim().max(300).optional(),
+  metaTitle: z.string().trim().max(200).optional(),
+  metaDescription: z.string().trim().max(400).optional(),
+});
+
+async function uniquePostSlug(desired: string, excludeId?: string) {
+  const base = slugify(desired) || `post-${Date.now()}`;
+  let slug = base;
+  for (let i = 2; ; i++) {
+    const clash = await prisma.post.findUnique({ where: { slug }, select: { id: true } });
+    if (!clash || clash.id === excludeId) return slug;
+    slug = `${base}-${i}`;
+  }
+}
+
+export async function savePost(form: FormData) {
+  await requireStaff();
+  const data = postSchema.parse(Object.fromEntries(form));
+  const id = String(form.get('id') ?? '').trim();
+  const published = form.get('published') === 'on';
+  const tags = data.tags ? data.tags.split(',').map((t) => t.trim()).filter(Boolean) : [];
+  const publishedAtInput = toDateOrNull(form.get('publishedAt'));
+
+  const common = {
+    title: data.title,
+    excerpt: data.excerpt || null,
+    bodyMarkdown: data.bodyMarkdown,
+    coverImage: data.coverImage || null,
+    author: data.author || null,
+    tags,
+    published,
+    metaTitle: data.metaTitle || null,
+    metaDescription: data.metaDescription || null,
+  };
+
+  if (id) {
+    const existing = await prisma.post.findUniqueOrThrow({ where: { id }, select: { publishedAt: true } });
+    const slug = await uniquePostSlug(data.slug || data.title, id);
+    await prisma.post.update({
+      where: { id },
+      data: {
+        ...common,
+        slug,
+        publishedAt: publishedAtInput ?? existing.publishedAt ?? (published ? new Date() : null),
+      },
+    });
+  } else {
+    const slug = await uniquePostSlug(data.slug || data.title);
+    await prisma.post.create({
+      data: { ...common, slug, publishedAt: publishedAtInput ?? (published ? new Date() : null) },
+    });
+  }
+  revalidatePath('/blog');
+  redirect('/admin/blog');
+}
+
+export async function deletePost(form: FormData) {
+  await requireStaff();
+  await prisma.post.delete({ where: { id: z.string().cuid().parse(form.get('id')) } });
+  revalidatePath('/blog');
+  revalidatePath('/admin/blog');
+}
+
+export async function approveReview(form: FormData) {
+  await requireStaff();
+  await prisma.review.update({ where: { id: z.string().cuid().parse(form.get('id')) }, data: { approved: true } });
+  revalidatePath('/', 'layout');
+}
+
+export async function deleteReview(form: FormData) {
+  await requireStaff();
+  await prisma.review.delete({ where: { id: z.string().cuid().parse(form.get('id')) } });
+  revalidatePath('/', 'layout');
+}

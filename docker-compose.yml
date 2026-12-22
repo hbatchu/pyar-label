@@ -1,0 +1,67 @@
+# Local development stack: Postgres + Redis + Next.js
+# `docker compose up --build` from the repo root.
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pyar
+      POSTGRES_PASSWORD: pyar
+      POSTGRES_DB: pyar
+    ports: ['5432:5432']
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U pyar']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports: ['6379:6379']
+    volumes:
+      - redisdata:/data
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.10
+    restart: unless-stopped
+    environment:
+      MEILI_MASTER_KEY: ${MEILISEARCH_API_KEY:-dev-master-key-change-me}
+      MEILI_ENV: development
+    ports: ['7700:7700']
+    volumes:
+      - meilidata:/meili_data
+    healthcheck:
+      test: ['CMD', 'wget', '--no-verbose', '--spider', 'http://localhost:7700/health']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile
+      args:
+        NEXT_PUBLIC_SITE_URL: http://localhost:3000
+        NEXT_PUBLIC_SITE_NAME: 'Pyar — The Ethnic Label'
+        NEXT_PUBLIC_CASHFREE_MODE: sandbox
+    env_file: .env.local
+    environment:
+      DATABASE_URL: postgresql://pyar:pyar@postgres:5432/pyar?schema=public
+      DIRECT_URL:   postgresql://pyar:pyar@postgres:5432/pyar?schema=public
+      REDIS_URL:    redis://redis:6379
+      MEILISEARCH_HOST: http://meilisearch:7700
+      MEILISEARCH_API_KEY: ${MEILISEARCH_API_KEY:-dev-master-key-change-me}
+      NODE_ENV: production
+    depends_on:
+      postgres:    { condition: service_healthy }
+      redis:       { condition: service_started }
+      meilisearch: { condition: service_started }
+    ports: ['3000:3000']
+
+volumes:
+  pgdata:
+  redisdata:
+  meilidata:

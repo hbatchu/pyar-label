@@ -1,0 +1,95 @@
+import type { Metadata } from 'next';
+import Image from 'next/image';
+import Link from 'next/link';
+import { Play } from 'lucide-react';
+import { Hero } from '@/components/shop/hero';
+import { TrustBar } from '@/components/shop/trust-bar';
+import { ProductGrid } from '@/components/shop/product-card';
+import { cardInclude, toCards, type ProductCardData } from '@/lib/catalog';
+import { prisma } from '@/lib/db';
+import { buildMetadata } from '@/lib/seo';
+import { YOUTUBE_URL } from '@/lib/brand';
+
+export const metadata: Metadata = buildMetadata({ title: 'PYAR The Ethnic Label | Kurta Sets, Dresses & Anarkalis for Women' });
+
+const CATEGORIES = [
+  { title: 'Kurta Sets', href: '/collections/kurta-sets', image: '/images/products/turquoise-zari-1.jpg' },
+  { title: 'Dresses', href: '/collections/dresses', image: '/images/products/gingham-frock-1.jpg' },
+  { title: 'Anarkalis', href: '/collections/anarkalis', image: '/images/products/rose-pink-1.jpg' },
+];
+
+export default async function HomePage() {
+  const rows = await prisma.product.findMany({ where: { status: 'ACTIVE' }, include: cardInclude, orderBy: { publishedAt: 'desc' } });
+  const products = await toCards(rows);
+  const videos = rows
+    .filter((p, i) => p.youtubeId && rows.findIndex((o) => o.youtubeId === p.youtubeId) === i)
+    .sort((a, b) => b.youtubeViews - a.youtubeViews)
+    .slice(0, 4);
+  const bestSellers = products.filter((p) => p.stats?.bestSeller).sort((a, b) => b.stats!.sold - a.stats!.sold);
+  const trending = products.filter((p) => p.stats?.trending && !p.stats.bestSeller).slice(0, 4);
+  const shown = new Set([...bestSellers, ...trending].map((p) => p.id));
+  const newest = products.filter((p) => !shown.has(p.id)).slice(0, 8);
+
+  return (
+    <>
+      <Hero />
+      <TrustBar />
+
+      <section className="container pt-20">
+        <h2 className="font-display text-4xl text-maroon-600 md:text-5xl">Shop by category</h2>
+        <div className="mt-8 grid gap-4 sm:grid-cols-3 md:gap-6">
+          {CATEGORIES.map((c) => (
+            <Link key={c.href} href={c.href} className="group block">
+              <div className="relative aspect-[4/5] overflow-hidden">
+                <Image src={c.image} alt="" fill sizes="(min-width:640px) 33vw, 100vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
+              </div>
+              <p className="mt-4 font-display text-2xl text-ink-900 group-hover:text-maroon-600">{c.title}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <Shelf title="Best sellers" products={bestSellers} />
+      <Shelf title="Trending now" note="The pieces our YouTube viewers watch most." products={trending} />
+
+      <section className="mt-24 bg-maroon-600 py-16 text-ivory-100">
+        <div className="container">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2 className="font-display text-4xl md:text-5xl">See it move</h2>
+            <a href={YOUTUBE_URL} target="_blank" rel="noopener noreferrer" className="text-lg underline underline-offset-4">Watch PYAR on YouTube</a>
+          </div>
+          <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6">
+            {videos.map((v) => (
+              <a key={v.id} href={`https://www.youtube.com/shorts/${v.youtubeId}`} target="_blank" rel="noopener noreferrer" className="group block">
+                <div className="relative aspect-[3/4] overflow-hidden">
+                  {v.media[0] && <Image src={(v.media[1] ?? v.media[0]).url} alt="" fill sizes="(min-width:768px) 25vw, 50vw" className="object-cover" />}
+                  <span className="absolute bottom-3 left-3 flex h-12 w-12 items-center justify-center rounded-full bg-ivory-50 text-maroon-600"><Play className="ml-0.5 h-6 w-6 fill-current" /></span>
+                </div>
+                <p className="mt-3 text-lg group-hover:underline">{v.title}</p>
+                <p className="text-ivory-300">{v.youtubeViews.toLocaleString('en-IN')} views</p>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <Shelf title="New arrivals" href="/collections/new-arrivals" products={newest} />
+    </>
+  );
+}
+
+function Shelf({ title, note, href, products }: { title: string; note?: string; href?: string; products: ProductCardData[] }) {
+  if (!products.length) return null;
+  return (
+    <section className="container pt-20">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="font-display text-4xl text-maroon-600 md:text-5xl">{title}</h2>
+          {note && <p className="mt-2 text-lg">{note}</p>}
+        </div>
+        {href && <Link href={href} className="text-lg text-maroon-600 underline underline-offset-4">View all</Link>}
+      </div>
+      <ProductGrid products={products} />
+    </section>
+  );
+}

@@ -1,0 +1,23 @@
+# AWS Amplify Hosting build settings (monorepo — Next.js app in apps/web).
+# Terraform also sets this as the app's build_spec; this file is the canonical
+# copy and is used if you connect the repo through the Amplify console.
+version: 1
+applications:
+  - appRoot: apps/web
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - npm ci
+            - npx prisma generate
+        build:
+          commands:
+            - npm run build
+      artifacts:
+        baseDirectory: .next
+        files:
+          - '**/*'
+      cache:
+        paths:
+          - node_modules/**/*
+          - .next/cache/**/*

@@ -1,0 +1,16 @@
+**/node_modules
+**/.next
+**/.turbo
+**/.git
+**/.github
+**/coverage
+**/dist
+**/*.log
+.env
+.env.*
+!.env.example
+infrastructure/terraform/.terraform
+infrastructure/terraform/*.tfstate*
+docs/
+README.md
+docker-compose.yml

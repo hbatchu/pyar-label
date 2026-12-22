@@ -1,0 +1,141 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Button } from '@/components/ui/button';
+import { formatInr } from '@/lib/format';
+import { whatsappLink } from '@/lib/brand';
+
+interface Variant {
+  id: string;
+  title: string;
+  color?: string | null;
+  size?: string | null;
+  price: number;
+  inStock: boolean;
+}
+
+export function AddToCart({ variants }: { variants: Variant[] }) {
+  const router = useRouter();
+  const [selected, setSelected] = useState<string | undefined>(
+    variants.find((v) => v.inStock)?.id ?? variants[0]?.id,
+  );
+  const [qty, setQty] = useState(1);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const chosen = useMemo(() => variants.find((v) => v.id === selected), [variants, selected]);
+  const sizes = useMemo(() => Array.from(new Set(variants.map((v) => v.size).filter(Boolean))), [variants]);
+  const colors = useMemo(
+    () => Array.from(new Map(variants.filter((v) => v.color).map((v) => [v.color, v])).values()),
+    [variants],
+  );
+
+  async function addToCart({ buyNow }: { buyNow?: boolean }) {
+    if (!chosen) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      const res = await fetch('/api/cart', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ variantId: chosen.id, quantity: qty }),
+      });
+      if (!res.ok) throw new Error((await res.json()).error ?? 'Could not add to bag');
+      if (buyNow) router.push('/checkout');
+      else {
+        router.refresh();
+        setMsg('Added to your bag ✓');
+      }
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Something went wrong');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      {colors.length > 1 && (
+        <div>
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-ink-800">Colour</span>
+            <span className="text-xs text-ink-500">{chosen?.color}</span>
+          </div>
+          <div className="flex gap-2">
+            {colors.map((v) => (
+              <button
+                key={v.id}
+                onClick={() => setSelected(v.id)}
+                aria-label={v.color ?? ''}
+                className={`h-10 w-10 rounded-full border-2 transition-all ${
+                  chosen?.color === v.color ? 'border-maroon-600 scale-110' : 'border-ivory-300'
+                }`}
+                style={{ background: swatchBg(v.color ?? '') }}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {sizes.length > 0 && (
+        <div>
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-ink-800">Size</span>
+            <a href={whatsappLink('Hi PYAR, I need help choosing a size.')} target="_blank" rel="noopener noreferrer" className="text-sm text-maroon-600 underline">Ask about sizing</a>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {sizes.map((s) => {
+              const match = variants.find((v) => v.size === s && (!chosen?.color || v.color === chosen.color));
+              const disabled = !match?.inStock;
+              return (
+                <button
+                  key={s}
+                  disabled={disabled}
+                  onClick={() => match && setSelected(match.id)}
+                  className={`h-11 min-w-[48px] px-4 text-sm transition-all ${
+                    chosen?.id === match?.id
+                      ? 'border-2 border-maroon-600 bg-maroon-600 text-ivory-100'
+                      : 'border border-ivory-300 text-ink-800 hover:border-maroon-600'
+                  } ${disabled ? 'line-through opacity-50 hover:border-ivory-300' : ''}`}
+                >
+                  {s}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <div>
+        <span className="mb-2 block text-xs font-semibold uppercase tracking-wider text-ink-800">Quantity</span>
+        <div className="inline-flex items-center border border-ivory-300">
+          <button className="h-11 w-11 text-lg hover:bg-ivory-200" aria-label="Decrease quantity" onClick={() => setQty((q) => Math.max(1, q - 1))}>−</button>
+          <span className="w-12 text-center text-sm">{qty}</span>
+          <button className="h-11 w-11 text-lg hover:bg-ivory-200" aria-label="Increase quantity" onClick={() => setQty((q) => Math.min(10, q + 1))}>+</button>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3 pt-2 sm:flex-row">
+        <Button size="lg" variant="secondary" disabled={!chosen?.inStock || busy} onClick={() => addToCart({})} className="flex-1">
+          {chosen?.inStock ? (busy ? 'Adding…' : `Add to bag — ${formatInr(chosen.price * qty)}`) : 'Sold Out'}
+        </Button>
+        <Button size="lg" variant="primary" disabled={!chosen?.inStock || busy} onClick={() => addToCart({ buyNow: true })} className="flex-1">
+          Buy it now
+        </Button>
+      </div>
+
+      {msg && <p role="status" className="text-sm text-maroon-600">{msg}</p>}
+    </div>
+  );
+}
+
+function swatchBg(name: string): string {
+  const lower = name.toLowerCase();
+  const map: Record<string, string> = {
+    maroon: '#6B0F1A', red: '#B22234', gold: '#C9A449', green: '#4A5D3A',
+    pink: '#E8B4B8', ivory: '#FBF4E6', navy: '#1B2A4E', black: '#1A1A1A',
+  };
+  for (const k of Object.keys(map)) if (lower.includes(k)) return map[k];
+  return '#DCCBA3';
+}
