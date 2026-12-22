@@ -154,6 +154,7 @@ async function cardsByIds(ids: string[]): Promise<ProductCardData[]> {
 function textWhere(q: string): Prisma.ProductWhereInput {
   return {
     OR: [
+      { code: { contains: q, mode: 'insensitive' } },
       { title: { contains: q, mode: 'insensitive' } },
       { subtitle: { contains: q, mode: 'insensitive' } },
       { description: { contains: q, mode: 'insensitive' } },

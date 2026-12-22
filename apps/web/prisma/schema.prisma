@@ -268,6 +268,7 @@ model Collection {
 model Product {
   id              String         @id @default(cuid())
   slug            String         @unique
+  code            String?        @unique // human style code, e.g. AR001 — searchable
   title           String
   subtitle        String?
   description     String         @db.Text

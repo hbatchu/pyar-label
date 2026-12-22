@@ -32,6 +32,7 @@ async function meili<T = unknown>(path: string, init?: RequestInit): Promise<T> 
 export interface ProductDoc {
   id: string;
   slug: string;
+  code: string | null;
   title: string;
   subtitle: string | null;
   description: string;
@@ -65,6 +66,7 @@ export function buildProductDoc(p: IndexProduct): ProductDoc {
   return {
     id: p.id,
     slug: p.slug,
+    code: p.code,
     title: p.title,
     subtitle: p.subtitle,
     description: p.description,
@@ -94,7 +96,7 @@ export async function configureIndex(): Promise<void> {
   await meili(`/indexes/${PRODUCTS_INDEX}/settings`, {
     method: 'PATCH',
     body: JSON.stringify({
-      searchableAttributes: ['title', 'subtitle', 'description', 'fabric', 'workType', 'colors', 'style'],
+      searchableAttributes: ['code', 'title', 'subtitle', 'description', 'fabric', 'workType', 'colors', 'style'],
       filterableAttributes: ['colors', 'sizes', 'fabric', 'collections', 'style', 'price', 'inStock', 'featured'],
       sortableAttributes: ['price', 'publishedAt'],
       rankingRules: ['words', 'typo', 'proximity', 'attribute', 'sort', 'exactness'],

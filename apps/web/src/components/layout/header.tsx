@@ -118,7 +118,7 @@ export function Header({ cartCount = 0 }: { cartCount?: number }) {
                 name="q"
                 autoFocus
                 aria-label="Search products"
-                placeholder="Search kurta sets, dresses, colours"
+                placeholder="Search by name, colour or code (e.g. AR001)"
                 className="w-full bg-transparent py-2 text-xl placeholder:text-ink-500 focus:outline-none"
               />
               <button className="bg-maroon-600 px-6 py-3 text-base text-ivory-100 hover:bg-maroon-700">Search</button>

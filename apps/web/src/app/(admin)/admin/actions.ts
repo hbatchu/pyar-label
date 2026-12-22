@@ -8,7 +8,19 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { slugify } from '@/lib/format';
 import { DRESS_TYPES } from '@/lib/brand';
+import { prefixForHandle, formatCode, codeNumber } from '@/lib/product-code';
 import { reindexProductSafe } from '@/lib/search-sync';
+
+/** Next free human code (AR001, KS002, …) for a garment type. */
+async function nextProductCode(handle: string): Promise<string> {
+  const prefix = prefixForHandle(handle);
+  const existing = await prisma.product.findMany({
+    where: { code: { startsWith: prefix } },
+    select: { code: true },
+  });
+  const max = existing.reduce((m, p) => Math.max(m, codeNumber(p.code, prefix) ?? 0), 0);
+  return formatCode(prefix, max + 1);
+}
 
 async function requireStaff() {
   const session = await getServerSession(authOptions);
@@ -97,10 +109,12 @@ export async function createProduct(form: FormData) {
 
   const skuBase = slug.toUpperCase().replace(/[^A-Z0-9]+/g, '-').slice(0, 24);
   const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+  const code = await nextProductCode(data.dressType);
 
   const created = await prisma.product.create({
     data: {
       slug,
+      code,
       title: data.title,
       subtitle: data.subtitle || null,
       description: data.description,

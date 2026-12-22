@@ -4,6 +4,7 @@ config({ path: '.env' });
 
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import { prefixForHandle, formatCode } from '../src/lib/product-code';
 
 const prisma = new PrismaClient();
 
@@ -93,13 +94,19 @@ async function main() {
     categoryIds.set(c.handle, row.id);
   }
 
+  const codeCounters = new Map<string, number>();
   for (const [index, p] of PRODUCTS.entries()) {
+    const prefix = prefixForHandle(p.collections[0]);
+    const n = (codeCounters.get(prefix) ?? 0) + 1;
+    codeCounters.set(prefix, n);
+    const code = formatCode(prefix, n);
+
     const exists = await prisma.product.findUnique({ where: { slug: p.slug } });
     if (exists) continue; // never overwrite edits made in admin
 
     await prisma.product.create({
       data: {
-        slug: p.slug, title: p.title, subtitle: p.subtitle, description: p.description,
+        slug: p.slug, code, title: p.title, subtitle: p.subtitle, description: p.description,
         fabric: p.fabric, workType: p.work, basePrice: p.price, status: 'ACTIVE', featured: p.featured ?? false,
         youtubeId: p.video, youtubeViews: p.views, publishedAt: new Date(Date.now() - index * 60_000),
         media: { create: Array.from({ length: p.images }, (_, i) => ({ url: `/images/products/${p.image}-${i + 1}.jpg`, altText: `${p.title} in ${p.color.toLowerCase()}, view ${i + 1}`, position: i, width: 900, height: 1200 })) },

@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useRouter } from 'next/navigation';
 import { Input, Label } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 
@@ -25,7 +24,6 @@ const schema = z.object({
   city: z.string().min(2, 'City is required'),
   state: z.string().min(2, 'State is required'),
   pincode: z.string().regex(/^\d{6}$/, 'Enter a 6-digit PIN code'),
-  paymentMethod: z.enum(['PREPAID', 'COD']),
 });
 type FormData = z.infer<typeof schema>;
 
@@ -36,7 +34,6 @@ export function CheckoutForm({
   prefill: { email: string; name: string };
   cashfreeMode: string;
 }) {
-  const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -45,7 +42,6 @@ export function CheckoutForm({
     defaultValues: {
       email: prefill.email,
       fullName: prefill.name,
-      paymentMethod: 'PREPAID',
       phone: '',
       line1: '',
       line2: '',
@@ -62,15 +58,10 @@ export function CheckoutForm({
       const res = await fetch('/api/checkout', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(data),
+        body: JSON.stringify({ ...data, paymentMethod: 'PREPAID' }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? 'Could not start checkout');
-
-      if (data.paymentMethod === 'COD') {
-        router.push(`/account/orders/${json.orderNumber}?placed=1`);
-        return;
-      }
 
       if (typeof window.Cashfree !== 'function') {
         throw new Error('Payment SDK did not load. Please refresh and try again.');
@@ -130,21 +121,9 @@ export function CheckoutForm({
 
       <section>
         <h2 className="font-serif text-xl text-ink-900">Payment</h2>
-        <div className="mt-4 space-y-2">
-          <label className="flex cursor-pointer items-center gap-3 border border-ivory-300 bg-white p-4 hover:border-maroon-600">
-            <input type="radio" value="PREPAID" {...form.register('paymentMethod')} className="accent-maroon-600" />
-            <div>
-              <div className="font-semibold text-ink-900">UPI · Cards · Netbanking · Wallets</div>
-              <div className="text-xs text-ink-500">Secure payment via Cashfree</div>
-            </div>
-          </label>
-          <label className="flex cursor-pointer items-center gap-3 border border-ivory-300 bg-white p-4 hover:border-maroon-600">
-            <input type="radio" value="COD" {...form.register('paymentMethod')} className="accent-maroon-600" />
-            <div>
-              <div className="font-semibold text-ink-900">Cash on Delivery</div>
-              <div className="text-xs text-ink-500">Pay when your order arrives.</div>
-            </div>
-          </label>
+        <div className="mt-4 border border-ivory-300 bg-white p-4">
+          <div className="font-semibold text-ink-900">UPI · Cards · Netbanking · Wallets</div>
+          <div className="mt-1 text-xs text-ink-500">Secure payment via Cashfree. You will complete payment on the next step.</div>
         </div>
       </section>
 

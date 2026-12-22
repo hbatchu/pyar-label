@@ -24,7 +24,7 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
           name="q"
           aria-label="Search products"
           defaultValue={q}
-          placeholder="Kurta sets, dresses, colours"
+          placeholder="Search by name, colour or code (e.g. AR001)"
           className="w-full border-b border-ink-500 bg-transparent px-2 py-3 font-serif text-xl placeholder:text-ink-500 focus:border-maroon-600 focus:outline-none"
           autoFocus
         />

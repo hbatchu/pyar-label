@@ -3,7 +3,7 @@ import { WHATSAPP_DISPLAY } from '@/lib/brand';
 
 const ITEMS = [
   { icon: Truck, title: 'Free shipping', body: 'Across India, on every order' },
-  { icon: CreditCard, title: 'Pay your way', body: 'UPI, cards, wallets or cash on delivery' },
+  { icon: CreditCard, title: 'Pay your way', body: 'UPI, cards, netbanking or wallets' },
   { icon: MessageCircle, title: 'Talk to us', body: `WhatsApp ${WHATSAPP_DISPLAY}` },
 ];
 

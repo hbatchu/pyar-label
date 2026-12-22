@@ -1,13 +1,13 @@
 import { notFound } from 'next/navigation';
-import Image from 'next/image';
 import Link from 'next/link';
 import Script from 'next/script';
 import { prisma } from '@/lib/db';
 import { buildMetadata, productSchema, breadcrumbSchema, SITE_URL } from '@/lib/seo';
-import { formatInr } from '@/lib/format';
+import { formatInr, priceDisplay } from '@/lib/format';
 import { cardInclude, getStats, toCards } from '@/lib/catalog';
 import { whatsappLink } from '@/lib/brand';
 import { Reviews } from '@/components/shop/reviews';
+import { ProductGallery } from '@/components/shop/product-gallery';
 import { Badges, Stars } from '@/components/shop/social-proof';
 import { WishlistButton } from '@/components/shop/wishlist-button';
 import { AddToCart } from '@/components/shop/add-to-cart';
@@ -122,29 +122,21 @@ export default async function ProductPage({ params }: { params: { slug: string }
 
         <div className="grid gap-10 lg:grid-cols-[1.1fr,1fr]">
           {/* Gallery */}
-          <div className="grid grid-cols-1 content-start gap-3 md:grid-cols-2">
-            {product.media.map((m, i) => (
-              <div
-                key={m.id}
-                className={`relative aspect-[3/4] overflow-hidden bg-ivory-200 ${
-                  i === 0 && product.media.length !== 2 ? 'md:col-span-2' : ''
-                }`}
-              >
-                <Image
-                  src={m.url}
-                  alt={m.altText ?? product.title}
-                  fill
-                  priority={i === 0}
-                  sizes="(min-width: 1024px) 55vw, 100vw"
-                  className="object-cover"
-                />
-              </div>
-            ))}
-          </div>
+          <ProductGallery
+            title={product.title}
+            images={product.media.map((m) => ({ id: m.id, url: m.url, alt: m.altText ?? product.title }))}
+          />
 
           {/* Details */}
           <div className="lg:sticky lg:top-36 lg:self-start">
-            <div className="mb-3 flex flex-wrap gap-2"><Badges stats={stats} /></div>
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <Badges stats={stats} />
+              {product.code && (
+                <span className="rounded-full bg-ivory-200 px-3 py-1 text-xs font-medium tracking-wider text-ink-700">
+                  Code: {product.code}
+                </span>
+              )}
+            </div>
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h1 className="font-display text-4xl leading-tight text-maroon-600 lg:text-5xl">{product.title}</h1>
@@ -160,26 +152,18 @@ export default async function ProductPage({ params }: { params: { slug: string }
               </p>
             )}
 
-            <div className="mt-4 flex items-baseline gap-3">
-              <span className="text-3xl font-medium text-maroon-600">
-                {formatInr(Number(product.basePrice))}
-              </span>
-              {product.compareAtPrice && Number(product.compareAtPrice) > Number(product.basePrice) && (
-                <>
-                  <span className="text-sm text-ink-700 line-through">
-                    {formatInr(Number(product.compareAtPrice))}
+            {(() => {
+              const d = priceDisplay(Number(product.basePrice), product.compareAtPrice ? Number(product.compareAtPrice) : null);
+              return (
+                <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <span className="text-3xl font-semibold text-maroon-600">{formatInr(d.price)}</span>
+                  <span className="text-base text-ink-500 line-through">{formatInr(d.mrp)}</span>
+                  <span className="rounded bg-sage-100 px-2 py-0.5 text-xs font-semibold text-sage-500">
+                    Save {formatInr(d.save)} ({d.percent}% off)
                   </span>
-                  <span className="text-xs font-medium text-maroon-500">
-                    {Math.round(
-                      ((Number(product.compareAtPrice) - Number(product.basePrice)) /
-                        Number(product.compareAtPrice)) *
-                        100,
-                    )}
-                    % OFF
-                  </span>
-                </>
-              )}
-            </div>
+                </div>
+              );
+            })()}
             <p className="mt-1 text-base text-ink-700">Includes all taxes and free shipping</p>
 
             <div className="my-6 border-t border-ivory-300" />

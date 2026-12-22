@@ -87,6 +87,7 @@ export async function toCards(products: CardProduct[]) {
   return products.map((p) => ({
     id: p.id,
     slug: p.slug,
+    code: p.code,
     title: p.title,
     subtitle: p.subtitle,
     price: Number(p.basePrice),

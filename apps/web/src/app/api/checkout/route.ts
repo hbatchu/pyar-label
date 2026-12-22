@@ -8,8 +8,6 @@ import { getOrCreateCart, computeTotals, includedGst } from '@/lib/cart';
 import { evaluateCoupon } from '@/lib/coupon';
 import { createCashfreeOrder } from '@/lib/cashfree';
 import { nextOrderNumber } from '@/lib/format';
-import { sendEmailAsync } from '@/lib/email';
-import { renderOrderConfirmationEmail } from '@/lib/emails/order-confirmation';
 
 const schema = z.object({
   email: z.string().email(),
@@ -20,7 +18,7 @@ const schema = z.object({
   city: z.string().min(2),
   state: z.string().min(2),
   pincode: z.string().regex(/^\d{6}$/),
-  paymentMethod: z.enum(['PREPAID', 'COD']),
+  paymentMethod: z.literal('PREPAID').optional(),
 });
 
 export async function POST(req: Request) {
@@ -28,10 +26,6 @@ export async function POST(req: Request) {
   const parsed = schema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: parsed.error.errors[0].message }, { status: 400 });
   const data = parsed.data;
-
-  if (data.paymentMethod === 'COD' && process.env.ENABLE_COD !== 'true') {
-    return NextResponse.json({ error: 'COD unavailable right now' }, { status: 400 });
-  }
 
   const session = await getServerSession(authOptions);
   const cart = await getOrCreateCart(session?.user?.id);
@@ -125,33 +119,7 @@ export async function POST(req: Request) {
     return created;
   });
 
-  // Dispatch to Cashfree (or short-circuit COD)
-  if (data.paymentMethod === 'COD') {
-    await prisma.order.update({
-      where: { id: order.id },
-      data: { status: 'CONFIRMED' },
-    });
-    await prisma.payment.create({
-      data: {
-        orderId: order.id,
-        provider: 'cod',
-        status: 'PENDING',
-        method: 'COD',
-        amount: order.grandTotal,
-      },
-    });
-    // Clear cart
-    await prisma.cartLine.deleteMany({ where: { cartId: cart.id } });
-
-    sendEmailAsync({
-      to: data.email,
-      subject: `Your PYAR order ${order.orderNumber} is confirmed`,
-      html: await renderOrderConfirmationEmail(buildEmailFromOrder(order, cart, data, totals)),
-    });
-
-    return NextResponse.json({ orderNumber: order.orderNumber, mode: 'COD' });
-  }
-
+  // Dispatch to Cashfree (prepaid only)
   const cf = await createCashfreeOrder({
     orderId: order.orderNumber,
     orderAmount: Number(order.grandTotal),
@@ -180,37 +148,4 @@ export async function POST(req: Request) {
     paymentSessionId: cf.payment_session_id,
     mode: 'PREPAID',
   });
-}
-
-function buildEmailFromOrder(
-  order: Awaited<ReturnType<typeof prisma.order.create>> & { lines: Array<Prisma.OrderLineUncheckedCreateInput> },
-  cart: Awaited<ReturnType<typeof getOrCreateCart>>,
-  data: z.infer<typeof schema>,
-  totals: ReturnType<typeof computeTotals>,
-) {
-  return {
-    orderNumber: order.orderNumber,
-    customerName: data.fullName,
-    placedAt: order.placedAt,
-    lines: cart.lines.map((l) => ({
-      title: l.variant.product.title,
-      variantTitle: l.variant.title,
-      quantity: l.quantity,
-      lineTotal: Number(l.unitPrice) * l.quantity,
-      imageUrl: l.variant.product.media[0]?.url,
-    })),
-    subtotal: totals.subtotal,
-    shipping: totals.shipping,
-    discount: totals.discount,
-    tax: totals.tax,
-    grandTotal: totals.grandTotal,
-    shippingAddress: {
-      fullName: data.fullName,
-      line1: data.line1,
-      city: data.city,
-      state: data.state,
-      pincode: data.pincode,
-      phone: data.phone,
-    },
-  };
 }

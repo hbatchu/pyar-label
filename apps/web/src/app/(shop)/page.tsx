@@ -12,10 +12,10 @@ import { YOUTUBE_URL } from '@/lib/brand';
 
 export const metadata: Metadata = buildMetadata({ title: 'PYAR The Ethnic Label | Kurta Sets, Dresses & Anarkalis for Women' });
 
-const CATEGORIES = [
+const COLLECTIONS = [
   { title: 'Kurta Sets', href: '/collections/kurta-sets', image: '/images/products/turquoise-zari-1.jpg' },
-  { title: 'Dresses', href: '/collections/dresses', image: '/images/products/gingham-frock-1.jpg' },
   { title: 'Anarkalis', href: '/collections/anarkalis', image: '/images/products/rose-pink-1.jpg' },
+  { title: 'Dresses', href: '/collections/dresses', image: '/images/products/gingham-frock-1.jpg' },
 ];
 
 export default async function HomePage() {
@@ -33,17 +33,16 @@ export default async function HomePage() {
   return (
     <>
       <Hero />
-      <TrustBar />
 
-      <section className="container pt-20">
-        <h2 className="font-display text-4xl text-maroon-600 md:text-5xl">Shop by category</h2>
-        <div className="mt-8 grid gap-4 sm:grid-cols-3 md:gap-6">
-          {CATEGORIES.map((c) => (
-            <Link key={c.href} href={c.href} className="group block">
-              <div className="relative aspect-[4/5] overflow-hidden">
-                <Image src={c.image} alt="" fill sizes="(min-width:640px) 33vw, 100vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
+      <section className="container pt-14 text-center md:pt-20">
+        <h2 className="font-display text-4xl text-maroon-600 md:text-5xl">Shop by Collection</h2>
+        <div className="mt-10 flex flex-wrap items-start justify-center gap-6 md:gap-12">
+          {COLLECTIONS.map((c) => (
+            <Link key={c.href} href={c.href} className="group block w-28 sm:w-36 md:w-44">
+              <div className="relative mx-auto aspect-square w-full overflow-hidden rounded-full border-2 border-gold-300 shadow-soft">
+                <Image src={c.image} alt="" fill sizes="(min-width:768px) 11rem, 7rem" className="object-cover transition-transform duration-700 group-hover:scale-110" />
               </div>
-              <p className="mt-4 font-display text-2xl text-ink-900 group-hover:text-maroon-600">{c.title}</p>
+              <p className="mt-4 font-display text-lg text-ink-900 group-hover:text-maroon-600 md:text-2xl">{c.title}</p>
             </Link>
           ))}
         </div>
@@ -74,6 +73,10 @@ export default async function HomePage() {
       </section>
 
       <Shelf title="New arrivals" href="/collections/new-arrivals" products={newest} />
+
+      <div className="mt-20">
+        <TrustBar />
+      </div>
     </>
   );
 }

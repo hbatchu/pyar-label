@@ -94,7 +94,6 @@ export default async function CartPage() {
             )}
             <Row label="Shipping"               value={totals.shipping === 0 ? 'Free' : formatInr(totals.shipping)} />
             {freeShipping && <Row label="Free shipping" value="Applied" />}
-            <Row label="Includes GST"            value={formatInr(totals.tax)} />
             <div className="pt-3 border-t border-ivory-300" />
             <Row label="Grand total" value={formatInr(totals.grandTotal)} bold />
           </dl>
@@ -104,7 +103,7 @@ export default async function CartPage() {
           </Link>
 
           <p className="mt-4 text-center text-[11px] text-ink-500">
-            UPI · Cards · Netbanking · Wallets · COD
+            UPI · Cards · Netbanking · Wallets
           </p>
         </aside>
       </div>

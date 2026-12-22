@@ -12,7 +12,12 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
   const page = Math.max(1, Number(searchParams.page ?? 1));
   const take = 25;
   const where = searchParams.q
-    ? { title: { contains: searchParams.q, mode: 'insensitive' as const } }
+    ? {
+        OR: [
+          { title: { contains: searchParams.q, mode: 'insensitive' as const } },
+          { code: { contains: searchParams.q, mode: 'insensitive' as const } },
+        ],
+      }
     : {};
   const [items, total] = await Promise.all([
     prisma.product.findMany({
@@ -38,7 +43,7 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
         <input
           name="q"
           defaultValue={searchParams.q ?? ''}
-          placeholder="Search by title…"
+          placeholder="Search by title or code…"
           className="h-10 w-72 border border-ivory-300 bg-white px-3 text-sm focus:border-maroon-600 focus:outline-none"
         />
       </form>
@@ -72,7 +77,11 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
                         <Link href={`/product/${p.slug}`} className="text-maroon-600 hover:underline">
                           {p.title}
                         </Link>
-                        <div className="text-xs text-ink-500">{p.slug}</div>
+                        <div className="text-xs text-ink-500">
+                          {p.code && <span className="font-medium text-ink-700">{p.code}</span>}
+                          {p.code && ' · '}
+                          {p.slug}
+                        </div>
                       </div>
                     </div>
                   </td>

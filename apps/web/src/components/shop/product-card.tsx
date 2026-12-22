@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import type { ProductCardData } from '@/lib/catalog';
-import { formatInr } from '@/lib/format';
+import { formatInr, priceDisplay } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { WishlistButton } from './wishlist-button';
 import { Badges, Stars } from './social-proof';
@@ -29,8 +29,20 @@ export function ProductCard({ product, priority = false }: { product: ProductCar
           </div>
         </div>
         <h3 className="mt-4 text-lg leading-snug text-ink-900 group-hover:text-maroon-600">{product.title}</h3>
-        {product.subtitle && <p className="text-base text-ink-700">{product.subtitle}</p>}
-        <p className="mt-1.5 text-lg font-medium text-maroon-600">{formatInr(product.price)}</p>
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-base text-ink-700">
+          {product.subtitle && <span>{product.subtitle}</span>}
+          {product.code && <span className="text-ink-500">· {product.code}</span>}
+        </div>
+        {(() => {
+          const d = priceDisplay(product.price, product.compareAtPrice);
+          return (
+            <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
+              <span className="text-lg font-semibold text-maroon-600">{formatInr(d.price)}</span>
+              <span className="text-sm text-ink-500 line-through">{formatInr(d.mrp)}</span>
+              <span className="text-xs font-semibold text-sage-500">{d.percent}% off</span>
+            </p>
+          );
+        })()}
         {stats && stats.rating !== null && (
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-ink-700">
             <span className="inline-flex items-center gap-1.5"><Stars rating={stats.rating} />{stats.rating.toFixed(1)} ({stats.reviewCount})</span>
