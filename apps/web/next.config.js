@@ -2,7 +2,9 @@
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  output: 'standalone', // smaller Docker image for ECS Fargate
+  // 'standalone' only for the ECS/Docker build (set BUILD_STANDALONE=1 there).
+  // Amplify's SSR runtime needs the default output so it loads .env.production.
+  output: process.env.BUILD_STANDALONE === '1' ? 'standalone' : undefined,
   images: {
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [

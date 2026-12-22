@@ -12,6 +12,9 @@ applications:
             - npx prisma generate
         build:
           commands:
+            # Amplify exposes env vars to the BUILD only. Persist the server-side
+            # ones into .env.production so the Next.js SSR runtime can read them.
+            - env | grep -E '^(DATABASE_URL|DIRECT_URL|NEXTAUTH_SECRET|NEXTAUTH_URL|S3_BUCKET|S3_PUBLIC_BASE_URL)=' >> .env.production || true
             - npm run build
       artifacts:
         baseDirectory: .next
