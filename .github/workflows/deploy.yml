@@ -1,8 +1,13 @@
 name: Build & Deploy
 
+# Manual-only for now. This pipeline deploys the ECS/Fargate stack and needs AWS
+# infra + OIDC role + secrets (AWS_GHA_DEPLOY_ROLE_ARN, PROD_DIRECT_URL) that do
+# not exist yet, so auto-running it on push only produced red failures. Re-enable
+# the push trigger once that stack is provisioned, or delete this file if you go
+# with the Amplify path (Amplify builds from the repo connection directly).
+# NOTE: the "Run DB migrations" step uses `prisma migrate deploy`, but this repo
+# has no migrations — switch it to `prisma db push` before using this workflow.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:
