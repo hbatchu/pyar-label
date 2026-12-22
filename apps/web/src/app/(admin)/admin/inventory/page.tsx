@@ -18,8 +18,8 @@ export default async function AdminInventoryPage() {
       <h1 className="font-display text-3xl text-maroon-600">Inventory</h1>
       <p className="mt-1 text-sm text-ink-500">Sorted by lowest stock — attend to red rows first.</p>
 
-      <div className="mt-6 overflow-hidden border border-ivory-300 bg-ivory-50">
-        <table className="w-full text-sm">
+      <div className="mt-6 overflow-x-auto border border-ivory-300 bg-ivory-50">
+        <table className="w-full min-w-[640px] text-sm">
           <thead className="bg-ivory-200 text-left text-xs uppercase tracking-wider text-ink-700">
             <tr>
               <th className="px-4 py-3">Product · Variant</th>

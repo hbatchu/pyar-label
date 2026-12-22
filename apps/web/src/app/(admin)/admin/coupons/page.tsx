@@ -82,8 +82,8 @@ export default async function AdminCouponsPage() {
       </form>
 
       {/* List */}
-      <div className="mt-8 overflow-hidden border border-ivory-300 bg-ivory-50">
-        <table className="w-full text-sm">
+      <div className="mt-8 overflow-x-auto border border-ivory-300 bg-ivory-50">
+        <table className="w-full min-w-[640px] text-sm">
           <thead className="bg-ivory-200 text-left text-xs uppercase tracking-wider text-ink-700">
             <tr>
               <th className="px-4 py-3">Code</th>

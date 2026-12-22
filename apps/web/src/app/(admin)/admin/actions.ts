@@ -50,6 +50,23 @@ export async function updateProduct(form: FormData) {
   revalidatePath('/', 'layout');
 }
 
+/** Append uploaded images to an existing product (used from the products list). */
+export async function attachProductImages(productId: string, urls: string[]) {
+  await requireStaff();
+  const clean = Array.from(new Set(urls.map((u) => u.trim()).filter(Boolean))).slice(0, 12);
+  if (clean.length === 0) return;
+  const [count, product] = await Promise.all([
+    prisma.productMedia.count({ where: { productId } }),
+    prisma.product.findUniqueOrThrow({ where: { id: productId }, select: { title: true } }),
+  ]);
+  await prisma.productMedia.createMany({
+    data: clean.map((url, i) => ({ productId, url, position: count + i, altText: product.title })),
+  });
+  reindexProductSafe(productId);
+  revalidatePath('/', 'layout');
+  revalidatePath('/admin/products');
+}
+
 // =============================================================
 // CREATE PRODUCT  (with "dress code" / garment type)
 // =============================================================

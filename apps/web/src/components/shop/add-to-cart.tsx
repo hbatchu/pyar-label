@@ -55,6 +55,7 @@ export function AddToCart({ variants }: { variants: Variant[] }) {
   }
 
   return (
+    <>
     <div className="space-y-5">
       {colors.length > 1 && (
         <div>
@@ -127,6 +128,19 @@ export function AddToCart({ variants }: { variants: Variant[] }) {
 
       {msg && <p role="status" className="text-sm text-maroon-600">{msg}</p>}
     </div>
+
+    {/* Sticky Add to bag bar — mobile only (pr-20 keeps clear of the WhatsApp button) */}
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ivory-300 bg-ivory-50/95 pl-4 pr-20 pt-3 backdrop-blur [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
+      <button
+        type="button"
+        onClick={() => addToCart({})}
+        disabled={!chosen?.inStock || busy}
+        className="flex h-12 w-full items-center justify-center bg-maroon-600 text-sm font-medium uppercase tracking-wide text-ivory-100 transition-colors hover:bg-maroon-700 disabled:opacity-50"
+      >
+        {chosen?.inStock ? (busy ? 'Adding…' : `Add to bag — ${formatInr((chosen?.price ?? 0) * qty)}`) : 'Sold out'}
+      </button>
+    </div>
+    </>
   );
 }
 

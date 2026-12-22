@@ -29,6 +29,25 @@ export async function deleteObject(key: string): Promise<void> {
   await s3.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: key }));
 }
 
+/** Upload bytes through the server (no browser CORS needed). Returns the public URL. */
+export async function putObject(opts: {
+  key: string;
+  body: Buffer | Uint8Array;
+  contentType: string;
+}): Promise<{ publicUrl: string; key: string }> {
+  if (!BUCKET) throw new Error('S3_BUCKET not configured');
+  await s3.send(
+    new PutObjectCommand({
+      Bucket: BUCKET,
+      Key: opts.key,
+      Body: opts.body,
+      ContentType: opts.contentType,
+      CacheControl: 'public, max-age=31536000, immutable',
+    }),
+  );
+  return { publicUrl: `${PUBLIC_BASE}/${opts.key}`, key: opts.key };
+}
+
 /** Namespaced object key: products/<uuid>/<random>-<name>.<ext> */
 export function buildMediaKey(opts: { folder: 'products' | 'reviews' | 'banners'; filename: string }) {
   const ext = (opts.filename.split('.').pop() ?? 'bin').toLowerCase();

@@ -54,8 +54,8 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
         <button className="h-10 bg-maroon-600 px-4 text-xs font-semibold uppercase tracking-wider text-ivory-100">Filter</button>
       </form>
 
-      <div className="mt-6 overflow-hidden border border-ivory-300 bg-ivory-50">
-        <table className="w-full text-sm">
+      <div className="mt-6 overflow-x-auto border border-ivory-300 bg-ivory-50">
+        <table className="w-full min-w-[640px] text-sm">
           <thead className="bg-ivory-200 text-left text-xs uppercase tracking-wider text-ink-700">
             <tr>
               <th className="px-4 py-3">Order</th>

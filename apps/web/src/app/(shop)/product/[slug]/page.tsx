@@ -251,6 +251,9 @@ export default async function ProductPage({ params }: { params: { slug: string }
             />
           </section>
         )}
+
+        {/* Clearance for the sticky mobile Add to bag bar */}
+        <div className="h-24 md:hidden" aria-hidden />
       </div>
     </>
   );

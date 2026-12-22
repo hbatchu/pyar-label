@@ -4,7 +4,7 @@ import { WHATSAPP_NUMBER, YOUTUBE_URL } from './brand';
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://pyarthelabel.com';
 export const SITE_NAME = process.env.NEXT_PUBLIC_SITE_NAME ?? 'PYAR The Ethnic Label';
 export const DEFAULT_DESCRIPTION =
-  'Kurta sets, dresses and anarkalis for women, from ₹1,000. Mul chanderi, cotton and embroidered styles with free shipping across India.';
+  'Kurta sets, dresses and anarkalis for women. Mul chanderi, cotton and embroidered styles with free shipping across India.';
 
 export const absoluteUrl = (url: string) => (url.startsWith('/') ? `${SITE_URL}${url}` : url);
 

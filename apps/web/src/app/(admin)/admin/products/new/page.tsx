@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { createProduct } from '../../actions';
 import { Button } from '@/components/ui/button';
 import { DRESS_TYPES } from '@/lib/brand';
+import { ProductImageUploader } from '@/components/admin/product-image-uploader';
 
 export const dynamic = 'force-dynamic';
 
@@ -87,11 +88,13 @@ export default function NewProductPage() {
             <input name="stock" type="number" min="0" step="1" required defaultValue={6} className={field} />
           </label>
 
-          <label className={`${labelCls} sm:col-span-2`}>
-            Image URLs
-            <textarea name="images" rows={3} placeholder={'/images/products/fuchsia-bloom-1.jpg\nhttps://cdn.pyarthelabel.com/products/…/1.jpg'} className={field} />
-            <span className="mt-1 block text-xs text-ink-500">One URL per line (or comma-separated). The first is the main image.</span>
-          </label>
+          <div className="sm:col-span-2">
+            <span className={labelCls}>Images</span>
+            <div className="mt-1">
+              <ProductImageUploader name="images" />
+            </div>
+            <span className="mt-1 block text-xs text-ink-500">Upload photos (or paste URLs). The first image is the main one.</span>
+          </div>
 
           <label className={labelCls}>
             Status *

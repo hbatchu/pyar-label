@@ -58,8 +58,8 @@ export default async function AdminDashboard() {
             <h2 className="font-serif text-xl text-ink-900">Recent orders</h2>
             <Link href="/admin/orders" className="link-elegant text-sm text-maroon-600">View all →</Link>
           </div>
-          <div className="overflow-hidden border border-ivory-300 bg-ivory-50">
-            <table className="w-full text-sm">
+          <div className="overflow-x-auto border border-ivory-300 bg-ivory-50">
+            <table className="w-full min-w-[640px] text-sm">
               <thead className="bg-ivory-200 text-left text-xs uppercase tracking-wider text-ink-700">
                 <tr>
                   <th className="px-4 py-3">Order</th>

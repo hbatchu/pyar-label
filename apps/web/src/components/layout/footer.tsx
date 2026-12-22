@@ -11,7 +11,7 @@ export function Footer() {
       <div className="container grid gap-12 py-16 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1.2fr_1.5fr]">
         <div>
           <Logo variant="full" />
-          <p className="mt-5 max-w-xs">Ethnic wear for women, priced from ₹1,000 with free shipping across India.</p>
+          <p className="mt-5 max-w-xs">Ethnic wear for women, with free shipping across India.</p>
         </div>
         <div>
           <h2 className="mb-4 font-display text-xl text-maroon-600">Shop</h2>
