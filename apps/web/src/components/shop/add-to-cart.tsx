@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { formatInr } from '@/lib/format';
-import { whatsappLink } from '@/lib/brand';
 
 interface Variant {
   id: string;
@@ -83,7 +82,6 @@ export function AddToCart({ variants }: { variants: Variant[] }) {
         <div>
           <div className="mb-2 flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-ink-800">Size</span>
-            <a href={whatsappLink('Hi PYAR, I need help choosing a size.')} target="_blank" rel="noopener noreferrer" className="text-sm text-maroon-600 underline">Ask about sizing</a>
           </div>
           <div className="flex flex-wrap gap-2">
             {sizes.map((s) => {

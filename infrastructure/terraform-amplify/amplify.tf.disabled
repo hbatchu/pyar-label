@@ -67,8 +67,15 @@ resource "aws_amplify_app" "main" {
               commands:
                 - npm ci
                 - npx prisma generate
+                # Schema-first project (no migration files): sync the production DB
+                # to schema.prisma. In CI `db push` is non-interactive and aborts
+                # (failing the build) rather than dropping data. Uses DIRECT_URL.
+                - npx prisma db push --skip-generate
             build:
               commands:
+                # Persist server-side env vars for the SSR runtime (build-only in Amplify).
+                # Allowlist — do NOT dump all of `env` (would leak the build role's AWS creds).
+                - env | grep -E '^(DATABASE_URL|DIRECT_URL|NEXTAUTH_SECRET|NEXTAUTH_URL|S3_BUCKET|S3_PUBLIC_BASE_URL|AWS_REGION|SES_FROM_EMAIL|MSG91_AUTH_KEY|MSG91_SENDER_ID|MSG91_OTP_TEMPLATE_ID|REDIS_URL|CASHFREE_APP_ID|CASHFREE_SECRET_KEY|CASHFREE_ENV|CASHFREE_WEBHOOK_SECRET|NEXT_PUBLIC_CASHFREE_MODE|GOOGLE_CLIENT_ID|GOOGLE_CLIENT_SECRET|MEILISEARCH_HOST|MEILISEARCH_API_KEY|SHIPROCKET_EMAIL|SHIPROCKET_PASSWORD|SHIPROCKET_CHANNEL_ID|SHIPROCKET_PICKUP_LOCATION|SHIPROCKET_WEBHOOK_TOKEN|SHOW_SAMPLE_DATA)=' >> .env.production || true
                 - npm run build
           artifacts:
             baseDirectory: .next

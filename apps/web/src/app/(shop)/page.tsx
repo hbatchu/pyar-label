@@ -3,6 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Play } from 'lucide-react';
 import { Hero } from '@/components/shop/hero';
+import { CollectionCarousel, type CarouselSlide } from '@/components/shop/collection-carousel';
 import { TrustBar } from '@/components/shop/trust-bar';
 import { ProductGrid } from '@/components/shop/product-card';
 import { cardInclude, toCards, type ProductCardData } from '@/lib/catalog';
@@ -16,6 +17,30 @@ const COLLECTIONS = [
   { title: 'Kurta Sets', href: '/collections/kurta-sets', image: '/images/products/turquoise-zari-1.jpg' },
   { title: 'Anarkalis', href: '/collections/anarkalis', image: '/images/products/rose-pink-1.jpg' },
   { title: 'Dresses', href: '/collections/dresses', image: '/images/products/gingham-frock-1.jpg' },
+];
+
+const CAROUSEL_SLIDES: CarouselSlide[] = [
+  {
+    title: 'Dresses',
+    subtitle: 'Easy, everyday elegance',
+    cta: 'Shop Dresses',
+    href: '/collections/dresses',
+    image: '/images/products/gingham-frock-1.jpg',
+  },
+  {
+    title: 'Kurta Sets',
+    subtitle: 'Festive & handcrafted',
+    cta: 'Shop Kurta Sets',
+    href: '/collections/kurta-sets',
+    image: '/images/products/turquoise-zari-1.jpg',
+  },
+  {
+    title: 'Anarkalis',
+    subtitle: 'Grace in every flare',
+    cta: 'Shop Anarkalis',
+    href: '/collections/anarkalis',
+    image: '/images/products/rose-pink-1.jpg',
+  },
 ];
 
 export default async function HomePage() {
@@ -33,6 +58,8 @@ export default async function HomePage() {
   return (
     <>
       <Hero />
+
+      <CollectionCarousel slides={CAROUSEL_SLIDES} />
 
       <section className="container pt-14 text-center md:pt-20">
         <h2 className="font-display text-4xl text-maroon-600 md:text-5xl">Shop by Collection</h2>

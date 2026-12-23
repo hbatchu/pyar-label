@@ -109,7 +109,6 @@ export default async function AdminOrderDetailPage({ params }: { params: { order
               <Row label="Subtotal"      value={formatInr(Number(order.subtotal))} />
               <Row label="Discount"      value={formatInr(Number(order.discountTotal))} />
               <Row label="Shipping"      value={formatInr(Number(order.shippingTotal))} />
-              <Row label="GST"           value={formatInr(Number(order.taxTotal))} />
               <div className="border-t border-ivory-300 pt-1" />
               <Row label="Grand total"   value={formatInr(Number(order.grandTotal))} bold />
             </dl>

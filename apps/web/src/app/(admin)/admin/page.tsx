@@ -4,41 +4,75 @@ import Link from 'next/link';
 
 export const dynamic = 'force-dynamic';
 
+/** Resolve a query, but never let one failure 500 the whole dashboard. */
+async function safe<T>(label: string, p: Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await p;
+  } catch (err) {
+    console.error(`[admin/dashboard] "${label}" query failed:`, err);
+    return fallback;
+  }
+}
+
 export default async function AdminDashboard() {
   const since = new Date(Date.now() - 30 * 86400_000);
 
-  const [revenueAgg, ordersCount, pendingCount, lowStock, recentOrders, topProducts] = await Promise.all([
-    prisma.order.aggregate({
-      _sum: { grandTotal: true },
-      where: { placedAt: { gte: since }, status: { in: ['CONFIRMED', 'SHIPPED', 'DELIVERED', 'PROCESSING'] } },
-    }),
-    prisma.order.count({ where: { placedAt: { gte: since } } }),
-    prisma.order.count({ where: { status: { in: ['CONFIRMED', 'PROCESSING', 'AWAITING_PICKUP'] } } }),
-    prisma.inventoryItem.findMany({
-      where: { quantity: { lte: prisma.inventoryItem.fields.reorderPoint } },
-      include: { variant: { include: { product: true } } },
-      take: 10,
-    }),
-    prisma.order.findMany({
-      take: 10,
-      orderBy: { placedAt: 'desc' },
-      include: { shippingAddress: true, lines: true },
-    }),
-    prisma.orderLine.groupBy({
-      by: ['variantId'],
-      _sum: { quantity: true, lineTotal: true },
-      orderBy: { _sum: { quantity: 'desc' } },
-      take: 5,
-    }),
+  const [revenue, ordersCount, pendingCount, lowStock, recentOrders, topProducts] = await Promise.all([
+    safe(
+      'revenue',
+      prisma.order
+        .aggregate({
+          _sum: { grandTotal: true },
+          where: { placedAt: { gte: since }, status: { in: ['CONFIRMED', 'SHIPPED', 'DELIVERED', 'PROCESSING'] } },
+        })
+        .then((r) => Number(r._sum.grandTotal ?? 0)),
+      0,
+    ),
+    safe('ordersCount', prisma.order.count({ where: { placedAt: { gte: since } } }), 0),
+    safe(
+      'pendingCount',
+      prisma.order.count({ where: { status: { in: ['CONFIRMED', 'PROCESSING', 'AWAITING_PICKUP'] } } }),
+      0,
+    ),
+    safe(
+      'lowStock',
+      prisma.inventoryItem.findMany({
+        where: { quantity: { lte: prisma.inventoryItem.fields.reorderPoint } },
+        include: { variant: { include: { product: true } } },
+        take: 10,
+      }),
+      [],
+    ),
+    safe(
+      'recentOrders',
+      prisma.order.findMany({
+        take: 10,
+        orderBy: { placedAt: 'desc' },
+        include: { shippingAddress: true, lines: true },
+      }),
+      [],
+    ),
+    safe(
+      'topProducts',
+      prisma.orderLine.groupBy({
+        by: ['variantId'],
+        _sum: { quantity: true, lineTotal: true },
+        orderBy: { _sum: { quantity: 'desc' } },
+        take: 5,
+      }),
+      [],
+    ),
   ]);
 
   const topVariantIds = topProducts.map((t) => t.variantId);
-  const topVariants = await prisma.productVariant.findMany({
-    where: { id: { in: topVariantIds } },
-    include: { product: true },
-  });
-
-  const revenue = Number(revenueAgg._sum.grandTotal ?? 0);
+  const topVariants = await safe(
+    'topVariants',
+    prisma.productVariant.findMany({
+      where: { id: { in: topVariantIds } },
+      include: { product: true },
+    }),
+    [],
+  );
 
   return (
     <div>

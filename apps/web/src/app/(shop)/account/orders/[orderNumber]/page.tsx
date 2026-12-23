@@ -94,7 +94,6 @@ export default async function OrderDetailPage({ params }: { params: { orderNumbe
               <Row label="Subtotal" value={formatInr(Number(order.subtotal))} />
               {Number(order.discountTotal) > 0 && <Row label="Discount" value={`− ${formatInr(Number(order.discountTotal))}`} />}
               <Row label="Shipping" value={Number(order.shippingTotal) === 0 ? 'Free' : formatInr(Number(order.shippingTotal))} />
-              <Row label="GST" value={formatInr(Number(order.taxTotal))} />
               <div className="border-t border-ivory-300 pt-2" />
               <Row label="Total" value={formatInr(Number(order.grandTotal))} bold />
             </dl>

@@ -10,11 +10,22 @@ applications:
           commands:
             - npm ci
             - npx prisma generate
+            # Sync the production DB to schema.prisma on every deploy (the project
+            # is schema-first — no migration files). `db push` applies additive /
+            # safe changes automatically; in CI it is non-interactive and ABORTS
+            # (failing the build) instead of ever dropping data, so a destructive
+            # change is surfaced for review rather than silently applied. Uses
+            # DIRECT_URL, which must be reachable from the build environment.
+            - npx prisma db push --skip-generate
         build:
           commands:
             # Amplify exposes env vars to the BUILD only. Persist the server-side
-            # ones into .env.production so the Next.js SSR runtime can read them.
-            - env | grep -E '^(DATABASE_URL|DIRECT_URL|NEXTAUTH_SECRET|NEXTAUTH_URL|S3_BUCKET|S3_PUBLIC_BASE_URL)=' >> .env.production || true
+            # ones the app reads at runtime into .env.production so the Next.js SSR
+            # runtime can see them (OTP email/SMS, payments, shipping, search, OAuth).
+            # NOTE: this is an allowlist on purpose — do NOT dump all of `env`, which
+            # would bake the build role's AWS_ACCESS_KEY*/AWS_SECRET* into the
+            # artifact and override the SSR role's own credentials.
+            - env | grep -E '^(DATABASE_URL|DIRECT_URL|NEXTAUTH_SECRET|NEXTAUTH_URL|S3_BUCKET|S3_PUBLIC_BASE_URL|AWS_REGION|SES_FROM_EMAIL|MSG91_AUTH_KEY|MSG91_SENDER_ID|MSG91_OTP_TEMPLATE_ID|REDIS_URL|CASHFREE_APP_ID|CASHFREE_SECRET_KEY|CASHFREE_ENV|CASHFREE_WEBHOOK_SECRET|NEXT_PUBLIC_CASHFREE_MODE|GOOGLE_CLIENT_ID|GOOGLE_CLIENT_SECRET|MEILISEARCH_HOST|MEILISEARCH_API_KEY|SHIPROCKET_EMAIL|SHIPROCKET_PASSWORD|SHIPROCKET_CHANNEL_ID|SHIPROCKET_PICKUP_LOCATION|SHIPROCKET_WEBHOOK_TOKEN|SHOW_SAMPLE_DATA)=' >> .env.production || true
             - npm run build
       artifacts:
         baseDirectory: .next

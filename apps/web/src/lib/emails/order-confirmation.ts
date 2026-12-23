@@ -57,7 +57,6 @@ export async function renderOrderConfirmationEmail(o: OrderEmailInput): Promise<
         <tr><td style="color:#5C4A42;">Subtotal</td><td align="right">${formatInr(o.subtotal)}</td></tr>
         ${o.discount ? `<tr><td style="color:#5C4A42;">Discount</td><td align="right">&minus; ${formatInr(o.discount)}</td></tr>` : ''}
         <tr><td style="color:#5C4A42;">Shipping</td><td align="right">${o.shipping === 0 ? 'Free' : formatInr(o.shipping)}</td></tr>
-        <tr><td style="color:#5C4A42;">Includes GST</td><td align="right">${formatInr(o.tax)}</td></tr>
         <tr style="font-weight:700;font-size:16px;"><td style="padding-top:8px;">Total</td><td align="right" style="padding-top:8px;color:#6B0F1A;">${formatInr(o.grandTotal)}</td></tr>
       </table>
 

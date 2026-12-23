@@ -59,7 +59,6 @@ export default async function CheckoutPage() {
               <Row label="Subtotal" value={formatInr(totals.subtotal)} />
               {totals.discount > 0 && <Row label="Discount" value={`− ${formatInr(totals.discount)}`} />}
               <Row label="Shipping" value={totals.shipping === 0 ? 'Free' : formatInr(totals.shipping)} />
-              <Row label="Includes GST" value={formatInr(totals.tax)} />
               <div className="border-t border-ivory-300 pt-3" />
               <Row label="Total" value={formatInr(totals.grandTotal)} bold />
             </dl>
