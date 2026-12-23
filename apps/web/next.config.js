@@ -8,7 +8,7 @@ const nextConfig = {
   images: {
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [
-      { protocol: 'https', hostname: 'cdn.pyarthelabel.com' },
+      { protocol: 'https', hostname: 'cdn.pyarethniclabel.in' },
       { protocol: 'https', hostname: '*.cloudfront.net' },
       { protocol: 'https', hostname: '*.s3.ap-south-1.amazonaws.com' },
     ],

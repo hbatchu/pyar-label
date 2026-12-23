@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { WHATSAPP_NUMBER, YOUTUBE_URL } from './brand';
 
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://pyarthelabel.com';
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://pyarethniclabel.in';
 export const SITE_NAME = process.env.NEXT_PUBLIC_SITE_NAME ?? 'PYAR The Ethnic Label';
 export const DEFAULT_DESCRIPTION =
   'Kurta sets, dresses and anarkalis for women. Mul chanderi, cotton and embroidered styles with free shipping across India.';

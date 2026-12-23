@@ -34,7 +34,7 @@
 
 ## Request lifecycle — a product page
 
-1. User hits `pyarthelabel.com/product/maroon-zardozi-lehenga`.
+1. User hits `pyarethniclabel.in/product/maroon-zardozi-lehenga`.
 2. Route 53 → CloudFront.
 3. CloudFront forwards to ALB (HTML is not cached by CloudFront itself — Next.js ISR handles it).
 4. ALB → one Fargate task running `node server.js`.
@@ -43,7 +43,7 @@
    - Reads session from NextAuth JWT cookie.
    - Fires product + breadcrumb JSON-LD inline.
 6. Response cached by Next.js `revalidate = 300` (ISR). Static chunks come from `/_next/static/*` with `immutable` cache header.
-7. Browser requests images from `cdn.pyarthelabel.com` — CloudFront serves from S3 edge cache.
+7. Browser requests images from `cdn.pyarethniclabel.in` — CloudFront serves from S3 edge cache.
 
 ## Request lifecycle — a checkout
 

@@ -68,7 +68,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Providers>{children}</Providers>
         <noscript>
           <div style={{ padding: 16, background: '#F5EBD6', color: '#6B0F1A', textAlign: 'center' }}>
-            Please enable JavaScript to use pyarthelabel.com
+            Please enable JavaScript to use pyarethniclabel.in
           </div>
         </noscript>
       </body>

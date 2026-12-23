@@ -48,7 +48,7 @@ terraform plan          # read-only AWS calls; creates nothing
    github_repository   = "https://github.com/<you>/pyar-label"
    github_access_token = "<token>"      # or pass via TF_VAR_github_access_token
    budget_alert_emails = ["you@example.com"]
-   # domain_name       = "pyarthelabel.com"   # optional; omit to use the free Amplify URL
+   # domain_name       = "pyarethniclabel.in"   # optional; omit to use the free Amplify URL
    ```
 3. (Recommended) move state to S3: add a `backend "s3"` block to `versions.tf` and
    `terraform init -migrate-state`.

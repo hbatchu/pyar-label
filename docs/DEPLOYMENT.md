@@ -68,19 +68,19 @@ aws secretsmanager put-secret-value --secret-id pyar-prod/app-env \
   "SHIPROCKET_WEBHOOK_TOKEN": "openssl rand -hex 32",
   "MSG91_AUTH_KEY": "…",
   "MSG91_OTP_TEMPLATE_ID": "…",
-  "SES_FROM_EMAIL": "Pyar <no-reply@pyarthelabel.com>",
-  "SES_SUPPORT_EMAIL": "support@pyarthelabel.com",
+  "SES_FROM_EMAIL": "Pyar <no-reply@pyarethniclabel.in>",
+  "SES_SUPPORT_EMAIL": "support@pyarethniclabel.in",
   "SENTRY_DSN": "…",
-  "ADMIN_SEED_EMAIL": "admin@pyarthelabel.com",
+  "ADMIN_SEED_EMAIL": "admin@pyarethniclabel.in",
   "ADMIN_SEED_PASSWORD": "…"
 }
 ```
 
 ### 4. DNS records
 Point these at the Terraform outputs:
-- `pyarthelabel.com`     → ALIAS → `alb_dns_name`
-- `www.pyarthelabel.com` → ALIAS → `alb_dns_name`
-- `cdn.pyarthelabel.com` → ALIAS → `media_cdn_domain`
+- `pyarethniclabel.in`     → ALIAS → `alb_dns_name`
+- `www.pyarethniclabel.in` → ALIAS → `alb_dns_name`
+- `cdn.pyarethniclabel.in` → ALIAS → `media_cdn_domain`
 
 ### 5. GitHub Actions OIDC role
 Create the IAM role GHA assumes (OIDC trust to `token.actions.githubusercontent.com`) with ECR push + ECS update + Secrets read + RDS migration perms. Save its ARN as repo secret `AWS_GHA_DEPLOY_ROLE_ARN`. Also set `PROD_DIRECT_URL` for migrations (Aurora cluster endpoint + user/password from Secrets).
@@ -101,19 +101,19 @@ From any machine with `DATABASE_URL` set to the Aurora Proxy:
 ```bash
 cd apps/web && npm run prisma:seed
 ```
-Or use the admin UI at `https://pyarthelabel.com/admin`.
+Or use the admin UI at `https://pyarethniclabel.in/admin`.
 
 ## Webhook configuration
 
 ### Cashfree
 - Dashboard → Developers → Webhooks
-- URL: `https://pyarthelabel.com/api/webhooks/cashfree`
+- URL: `https://pyarethniclabel.in/api/webhooks/cashfree`
 - Events: `PAYMENT_SUCCESS_WEBHOOK`, `PAYMENT_FAILED_WEBHOOK`, `PAYMENT_USER_DROPPED_WEBHOOK`, `REFUND_STATUS_WEBHOOK`
 - Secret: same value as `CASHFREE_WEBHOOK_SECRET` in Secrets Manager
 
 ### ShipRocket
 - Dashboard → Settings → Webhooks
-- URL: `https://pyarthelabel.com/api/webhooks/shiprocket`
+- URL: `https://pyarethniclabel.in/api/webhooks/shiprocket`
 - Header: `x-api-key: <SHIPROCKET_WEBHOOK_TOKEN>`
 
 ## Rolling deploys & rollback

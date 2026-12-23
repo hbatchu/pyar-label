@@ -15,15 +15,15 @@ variable "environment" {
 # Not secrets — addresses on your own domain. The sender must be a verified SES
 # identity, and the SES account out of the sandbox, before email/OTP will send.
 variable "ses_from_email" {
-  description = "Verified SES sender for transactional email and OTP, e.g. \"Pyar <no-reply@pyarthelabel.com>\"."
+  description = "Verified SES sender for transactional email and OTP, e.g. \"Pyar <no-reply@pyarethniclabel.in>\"."
   type        = string
-  default     = "Pyar <no-reply@pyarthelabel.com>"
+  default     = "Pyar <no-reply@pyarethniclabel.in>"
 }
 
 variable "ses_support_email" {
   description = "Support / reply-to address shown in emails."
   type        = string
-  default     = "support@pyarthelabel.com"
+  default     = "support@pyarethniclabel.in"
 }
 
 variable "project" {
@@ -35,7 +35,7 @@ variable "project" {
 # ---------- Optional custom domain ----------
 # Leave empty to run entirely on the free *.amplifyapp.com URL (HTTPS included).
 variable "domain_name" {
-  description = "Custom domain, e.g. pyarthelabel.com. Empty = use the free Amplify domain."
+  description = "Custom domain, e.g. pyarethniclabel.in. Empty = use the free Amplify domain."
   type        = string
   default     = ""
 }

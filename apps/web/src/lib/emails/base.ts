@@ -27,8 +27,8 @@ export function baseEmail(opts: { preheader?: string; body: string }): string {
           <td style="padding:24px;background:#F5EBD6;color:#5C4A42;font-size:12px;text-align:center;">
             <div>© ${new Date().getFullYear()} PYAR The Ethnic Label</div>
             <div style="margin-top:4px;">
-              <a href="https://pyarthelabel.com" style="color:#6B0F1A;text-decoration:none;">pyarthelabel.com</a> &middot;
-              <a href="mailto:support@pyarthelabel.com" style="color:#6B0F1A;text-decoration:none;">support@pyarthelabel.com</a>
+              <a href="https://pyarethniclabel.in" style="color:#6B0F1A;text-decoration:none;">pyarethniclabel.in</a> &middot;
+              <a href="mailto:support@pyarethniclabel.in" style="color:#6B0F1A;text-decoration:none;">support@pyarethniclabel.in</a>
             </div>
           </td>
         </tr>
