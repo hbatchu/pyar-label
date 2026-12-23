@@ -124,7 +124,10 @@ function OtpForm({ onSignedIn }: { onSignedIn: () => void }) {
               headers: { 'content-type': 'application/json' },
               body: JSON.stringify({ identifier, purpose: 'LOGIN' }),
             });
-            if (!res.ok) throw new Error((await res.json()).error ?? 'Could not send code');
+            if (!res.ok) {
+              const data = await res.json().catch(() => null);
+              throw new Error(data?.error ?? 'Could not send the code. Please try again.');
+            }
             setStage('verify');
             setMsg(`We sent a 6-digit code to ${identifier}`);
           } else {

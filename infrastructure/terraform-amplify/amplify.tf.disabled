@@ -105,13 +105,19 @@ resource "aws_amplify_app" "main" {
     S3_BUCKET          = aws_s3_bucket.media.id
     S3_PUBLIC_BASE_URL = local.media_base_url
 
+    # Email / OTP (AWS SES). These are the exact names the app reads; the old
+    # EMAIL_FROM was never read by the code. AWS_REGION is also injected by the
+    # Lambda runtime, but we set it explicitly so SES resolves the right region.
+    AWS_REGION        = var.aws_region
+    SES_FROM_EMAIL    = var.ses_from_email
+    SES_SUPPORT_EMAIL = var.ses_support_email
+
     # --- Fill these before production (left as placeholders so builds succeed) ---
     NEXTAUTH_SECRET     = "REPLACE_ME_openssl_rand_base64_32"
     CASHFREE_APP_ID     = "REPLACE_ME"
     CASHFREE_SECRET_KEY = "REPLACE_ME"
     SHIPROCKET_EMAIL    = "REPLACE_ME"
     SHIPROCKET_PASSWORD = "REPLACE_ME"
-    EMAIL_FROM          = "no-reply@example.com"
     # REDIS_URL intentionally unset — the app uses its in-memory fallback.
   }
 
@@ -123,7 +129,6 @@ resource "aws_amplify_app" "main" {
       environment_variables["CASHFREE_SECRET_KEY"],
       environment_variables["SHIPROCKET_EMAIL"],
       environment_variables["SHIPROCKET_PASSWORD"],
-      environment_variables["EMAIL_FROM"],
       access_token,
     ]
   }

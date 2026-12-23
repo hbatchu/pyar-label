@@ -10,6 +10,22 @@ variable "environment" {
   default     = "prod"
 }
 
+# ---------- Transactional email (AWS SES) ----------
+# These are the names the app actually reads (apps/web/src/lib/email.ts, otp.ts).
+# Not secrets — addresses on your own domain. The sender must be a verified SES
+# identity, and the SES account out of the sandbox, before email/OTP will send.
+variable "ses_from_email" {
+  description = "Verified SES sender for transactional email and OTP, e.g. \"Pyar <no-reply@pyarthelabel.com>\"."
+  type        = string
+  default     = "Pyar <no-reply@pyarthelabel.com>"
+}
+
+variable "ses_support_email" {
+  description = "Support / reply-to address shown in emails."
+  type        = string
+  default     = "support@pyarthelabel.com"
+}
+
 variable "project" {
   description = "Project name prefix."
   type        = string

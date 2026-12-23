@@ -19,7 +19,17 @@ export async function POST(req: Request) {
   const parsed = schema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: parsed.error.errors[0].message }, { status: 400 });
 
-  const r = await issueOtp(parsed.data);
-  if (!r.sent) return NextResponse.json({ error: 'Please wait a minute before requesting another code.' }, { status: 429 });
-  return NextResponse.json({ ok: true });
+  try {
+    const r = await issueOtp(parsed.data);
+    if (!r.sent) return NextResponse.json({ error: 'Please wait a minute before requesting another code.' }, { status: 429 });
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    // e.g. SES not configured / send failure — surface a clean JSON error
+    // instead of an empty 500 body (which the client can't parse).
+    console.error('[otp] issue failed:', err);
+    return NextResponse.json(
+      { error: 'We could not send the code right now. Please try again shortly.' },
+      { status: 502 },
+    );
+  }
 }
