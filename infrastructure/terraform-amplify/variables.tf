@@ -37,7 +37,7 @@ variable "project" {
 variable "domain_name" {
   description = "Custom domain, e.g. pyarethniclabel.in. Empty = use the free Amplify domain."
   type        = string
-  default     = ""
+  default     = "pyarethniclabel.in"
 }
 
 # ---------- Amplify source ----------

@@ -8,7 +8,9 @@ locals {
 
   database_url = "postgresql://pyar:${random_password.db.result}@${aws_rds_cluster.aurora.endpoint}:5432/pyar?schema=public&sslmode=require"
 
-  media_base_url = var.domain_name != "" ? "https://cdn.${var.domain_name}" : "https://${aws_cloudfront_distribution.media.domain_name}"
+  # Media is served from the CloudFront distribution directly. (A cdn.<domain>
+  # subdomain is not provisioned; point it here if you add one later.)
+  media_base_url = "https://${aws_cloudfront_distribution.media.domain_name}"
 }
 
 # ---------- Runtime role for the SSR compute (SES, S3, CloudFront invalidations) ----------
