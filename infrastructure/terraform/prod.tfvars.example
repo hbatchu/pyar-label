@@ -1,6 +1,6 @@
 aws_region            = "ap-south-1"
 environment           = "prod"
-domain_name           = "pyarthelabel.com"
+domain_name           = "pyar.co.in"
 subdomain_cdn         = "cdn"
 
 # Capacity dials — start lean, flex up when traffic justifies it
@@ -13,4 +13,4 @@ fargate_memory        = 1024
 use_fargate_spot      = true
 
 monthly_budget_inr    = 20000
-budget_alert_emails   = ["founders@pyarthelabel.com"]
+budget_alert_emails   = ["founders@pyar.co.in"]

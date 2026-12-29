@@ -17,7 +17,7 @@ variable "project" {
 }
 
 variable "domain_name" {
-  description = "Primary site domain (e.g. pyarthelabel.com)"
+  description = "Primary site domain (e.g. pyar.co.in)"
   type        = string
 }
 

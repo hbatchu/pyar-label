@@ -70,7 +70,7 @@ const SAMPLE_REVIEWS = [
 ];
 
 async function main() {
-  const email = process.env.ADMIN_SEED_EMAIL ?? 'admin@pyarethniclabel.in';
+  const email = process.env.ADMIN_SEED_EMAIL ?? 'admin@pyar.co.in';
   const password = process.env.ADMIN_SEED_PASSWORD;
   if (!password) throw new Error('Set ADMIN_SEED_PASSWORD before seeding');
   await prisma.user.upsert({

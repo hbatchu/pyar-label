@@ -1,4 +1,4 @@
-# Route 53 DNS for pyarethniclabel.in.
+# Route 53 DNS for pyar.co.in.
 #
 # This zone and its records were first created with the AWS CLI (hosted zone
 # Z0855823112LY81N3WY3E). This file mirrors that live state so the IaC is honest.
@@ -6,11 +6,11 @@
 # of trying to create a second zone (which would get different nameservers):
 #
 #   terraform import aws_route53_zone.main Z0855823112LY81N3WY3E
-#   terraform import 'aws_route53_record.apex'        Z0855823112LY81N3WY3E_pyarethniclabel.in_A
-#   terraform import 'aws_route53_record.www'         Z0855823112LY81N3WY3E_www.pyarethniclabel.in_CNAME
-#   terraform import 'aws_route53_record.acm'         Z0855823112LY81N3WY3E__0c9b662059bab91e831505bbf06eaa4c.pyarethniclabel.in_CNAME
-#   terraform import 'aws_route53_record.spf'         Z0855823112LY81N3WY3E_pyarethniclabel.in_TXT
-#   terraform import 'aws_route53_record.dmarc'       Z0855823112LY81N3WY3E__dmarc.pyarethniclabel.in_TXT
+#   terraform import 'aws_route53_record.apex'        Z0855823112LY81N3WY3E_pyar.co.in_A
+#   terraform import 'aws_route53_record.www'         Z0855823112LY81N3WY3E_www.pyar.co.in_CNAME
+#   terraform import 'aws_route53_record.acm'         Z0855823112LY81N3WY3E__0c9b662059bab91e831505bbf06eaa4c.pyar.co.in_CNAME
+#   terraform import 'aws_route53_record.spf'         Z0855823112LY81N3WY3E_pyar.co.in_TXT
+#   terraform import 'aws_route53_record.dmarc'       Z0855823112LY81N3WY3E__dmarc.pyar.co.in_TXT
 #   terraform import 'aws_route53_record.dkim["..."]' Z0855823112LY81N3WY3E_<host>_CNAME   # one per token
 #
 # After importing, change the domain's nameservers at the registrar (Hostinger)
