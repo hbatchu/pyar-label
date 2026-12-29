@@ -8,7 +8,7 @@ const link = 'text-ink-800 hover:text-maroon-600 hover:underline';
 export function Footer() {
   return (
     <footer className="mt-24 bg-ivory-200 text-base text-ink-800">
-      <div className="container grid gap-12 py-16 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1.2fr_1.5fr]">
+      <div className="container grid gap-12 py-16 md:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr_1.4fr]">
         <div>
           <Logo variant="full" />
           <p className="mt-5 max-w-xs">Ethnic wear for women, with free shipping across India.</p>
@@ -38,6 +38,16 @@ export function Footer() {
             <li><Link href="/account/orders" className={link}>Track your order</Link></li>
             <li><Link href="/account" className={link}>Your account</Link></li>
             <li><a href={YOUTUBE_URL} target="_blank" rel="noopener noreferrer" className={link}>PYAR on YouTube</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2 className="mb-4 font-display text-xl text-maroon-600">Policies</h2>
+          <ul className="space-y-2">
+            <li><Link href="/contact" className={link}>Contact us</Link></li>
+            <li><Link href="/shipping-policy" className={link}>Shipping &amp; delivery</Link></li>
+            <li><Link href="/refund-policy" className={link}>Refund &amp; cancellation</Link></li>
+            <li><Link href="/terms" className={link}>Terms &amp; conditions</Link></li>
+            <li><Link href="/privacy" className={link}>Privacy policy</Link></li>
           </ul>
         </div>
         <div>
