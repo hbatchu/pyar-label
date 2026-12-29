@@ -7,14 +7,14 @@ import {
 } from '@/lib/cashfree';
 import { sendEmailAsync } from '@/lib/email';
 import { renderOrderConfirmationEmail } from '@/lib/emails/order-confirmation';
-import { createShiprocketOrder } from '@/lib/shiprocket';
 
 /**
  * Cashfree webhook — Orders / Payments / Refunds.
  * - Verifies signature with HMAC-SHA256
  * - Idempotent by payment id
  * - Transitions order → CONFIRMED on first SUCCESS
- * - Fires ShipRocket order creation + confirmation email
+ * - Sends confirmation email. Fulfillment is manual: an admin later adds the
+ *   tracking id + courier on the order, which surfaces on the customer page.
  */
 export async function POST(req: Request) {
   const rawBody = await req.text();
@@ -104,45 +104,8 @@ export async function POST(req: Request) {
       }
     });
 
-    // Fire-and-forget side effects
-    if (order.shippingAddress) {
-      try {
-        const sr = await createShiprocketOrder({
-          orderNumber: order.orderNumber,
-          placedAt: order.placedAt,
-          billingName: order.shippingAddress.fullName,
-          billingAddress: [order.shippingAddress.line1, order.shippingAddress.line2].filter(Boolean).join(', '),
-          billingCity: order.shippingAddress.city,
-          billingState: order.shippingAddress.state,
-          billingPincode: order.shippingAddress.pincode,
-          billingCountry: order.shippingAddress.country,
-          billingEmail: order.shippingAddress.email ?? order.guestEmail ?? '',
-          billingPhone: order.shippingAddress.phone,
-          shippingIsBilling: true,
-          items: order.lines.map((l) => ({
-            name: l.productTitle,
-            sku: l.sku,
-            units: l.quantity,
-            sellingPrice: Number(l.unitPrice),
-            hsn: l.hsnCode ?? undefined,
-          })),
-          paymentMethod: 'Prepaid',
-          subTotal: Number(order.subtotal),
-          weightKg: Math.max(0.5, order.lines.reduce((s) => s + 0.6, 0)),
-        });
-        await prisma.shipment.create({
-          data: {
-            orderId: order.id,
-            providerShipmentId: String(sr.shipment_id),
-            providerOrderId: String(sr.order_id),
-            status: 'MANIFESTED',
-          },
-        });
-      } catch (e) {
-        console.error('[cashfree webhook] shiprocket create failed', e);
-      }
-    }
-
+    // Fire-and-forget side effect: confirmation email. Fulfillment/tracking is
+    // handled manually by an admin from the order page after dispatch.
     const to = order.guestEmail ?? order.shippingAddress?.email;
     if (to && order.shippingAddress) {
       sendEmailAsync({

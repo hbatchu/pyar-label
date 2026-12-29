@@ -6,7 +6,6 @@
 - Terraform ≥ 1.6, AWS CLI v2, Docker
 - Domain in Route 53 (or external DNS you can CNAME)
 - Cashfree merchant account (production credentials)
-- ShipRocket account + pickup location configured
 - Google Cloud project with OAuth 2.0 client (web)
 - An SES-verified domain and email
 - A GitHub repo with Actions enabled
@@ -48,7 +47,7 @@ Terraform will:
 
 ### 3. Fill the secrets
 ```bash
-# App env JSON (put everything NextAuth, Cashfree, ShipRocket, MSG91, etc.)
+# App env JSON (put everything NextAuth, Cashfree, MSG91, etc.)
 aws secretsmanager put-secret-value --secret-id pyar-prod/app-env \
   --secret-string file://secrets.prod.json
 ```
@@ -111,10 +110,8 @@ Or use the admin UI at `https://pyar.co.in/admin`.
 - Events: `PAYMENT_SUCCESS_WEBHOOK`, `PAYMENT_FAILED_WEBHOOK`, `PAYMENT_USER_DROPPED_WEBHOOK`, `REFUND_STATUS_WEBHOOK`
 - Secret: same value as `CASHFREE_WEBHOOK_SECRET` in Secrets Manager
 
-### ShipRocket
-- Dashboard → Settings → Webhooks
-- URL: `https://pyar.co.in/api/webhooks/shiprocket`
-- Header: `x-api-key: <SHIPROCKET_WEBHOOK_TOKEN>`
+### Shipping / tracking
+No courier webhook. After dispatch, an admin opens the order at `/admin/orders/<orderNumber>` and enters the tracking id + shipping partner (and optional tracking link); it shows on the customer's order page immediately.
 
 ## Rolling deploys & rollback
 

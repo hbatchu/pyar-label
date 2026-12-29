@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import { formatInr, formatDateTime } from '@/lib/format';
-import { ShipActions } from '@/components/admin/ship-actions';
+import { TrackingForm } from '@/components/admin/tracking-form';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,6 +21,12 @@ export default async function AdminOrderDetailPage({ params }: { params: { order
   });
   if (!order) notFound();
   const ship = order.shipments[0];
+  const trackingStatus =
+    ship?.status === 'DELIVERED'
+      ? 'DELIVERED'
+      : ship?.status === 'OUT_FOR_DELIVERY'
+        ? 'OUT_FOR_DELIVERY'
+        : 'SHIPPED';
 
   return (
     <div>
@@ -59,33 +65,35 @@ export default async function AdminOrderDetailPage({ params }: { params: { order
             </table>
           </section>
 
-          {/* Shipping */}
+          {/* Tracking — manual entry */}
           <section className="border border-ivory-300 bg-ivory-50 p-6">
-            <div className="flex items-center justify-between">
-              <h2 className="font-serif text-lg text-ink-900">Shipment</h2>
-              <ShipActions orderNumber={order.orderNumber} hasShipment={!!ship?.awbNumber} />
-            </div>
-            {ship ? (
-              <div className="mt-4 space-y-2 text-sm">
-                <div>Courier: <strong>{ship.courierName ?? '—'}</strong></div>
-                <div>AWB: <strong>{ship.awbNumber ?? 'Not yet assigned'}</strong></div>
+            <h2 className="font-serif text-lg text-ink-900">Tracking</h2>
+            {ship?.awbNumber ? (
+              <div className="mt-4 space-y-1 border-b border-ivory-300 pb-4 text-sm">
+                <div>Shipping partner: <strong>{ship.courierName ?? '—'}</strong></div>
+                <div>Tracking id: <strong>{ship.awbNumber}</strong></div>
                 <div>Status: <strong>{ship.status}</strong></div>
-                {ship.labelUrl && <a className="text-maroon-600 underline" href={ship.labelUrl} target="_blank" rel="noopener noreferrer">Download label</a>}
-                {ship.invoiceUrl && <a className="ml-4 text-maroon-600 underline" href={ship.invoiceUrl} target="_blank" rel="noopener noreferrer">Download invoice</a>}
-                {ship.events.length > 0 && (
-                  <ol className="mt-4 space-y-1 border-t border-ivory-300 pt-4 text-xs">
-                    {ship.events.map((e) => (
-                      <li key={e.id} className="flex justify-between">
-                        <span>{e.status}{e.location ? ` · ${e.location}` : ''}</span>
-                        <span className="text-ink-500">{formatDateTime(e.occurredAt)}</span>
-                      </li>
-                    ))}
-                  </ol>
+                {ship.trackingUrl && (
+                  <a className="text-maroon-600 underline" href={ship.trackingUrl} target="_blank" rel="noopener noreferrer">
+                    Open tracking link
+                  </a>
                 )}
+                {ship.shippedAt && <div className="text-xs text-ink-500">Dispatched {formatDateTime(ship.shippedAt)}</div>}
               </div>
             ) : (
-              <p className="mt-4 text-sm text-ink-500">No shipment created yet.</p>
+              <p className="mt-4 text-sm text-ink-500">
+                No tracking yet. Add the tracking id and shipping partner below — it will show on the customer&apos;s order page.
+              </p>
             )}
+            <TrackingForm
+              orderNumber={order.orderNumber}
+              initial={{
+                courierName: ship?.courierName ?? null,
+                awbNumber: ship?.awbNumber ?? null,
+                trackingUrl: ship?.trackingUrl ?? null,
+                status: trackingStatus,
+              }}
+            />
           </section>
 
           {/* Timeline */}

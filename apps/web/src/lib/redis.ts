@@ -5,8 +5,8 @@ import Redis from 'ioredis';
  * local). When it is not — e.g. the scale-to-zero Amplify deployment, where we run
  * without a managed Redis to keep idle cost at ~₹0 — we fall back to a per-instance
  * in-memory store. The fallback is best-effort: on serverless it is not shared across
- * instances and resets on cold start, which is fine for rate limiting and the
- * ShipRocket token cache. For strict, shared limits in production, set REDIS_URL
+ * instances and resets on cold start, which is fine for rate limiting and short-
+ * lived caches. For strict, shared limits in production, set REDIS_URL
  * (Upstash free tier) or swap in a DynamoDB-backed limiter.
  */
 const globalForRedis = globalThis as unknown as {

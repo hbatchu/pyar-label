@@ -9,6 +9,9 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = buildMetadata({ title: 'Order', noIndex: true });
 
+// Paid orders that are not yet dispatched — show a "being prepared" note.
+const PROCESSING_STATUSES: Set<string> = new Set(['CONFIRMED', 'PROCESSING', 'AWAITING_PICKUP']);
+
 export default async function OrderDetailPage({ params }: { params: { orderNumber: string } }) {
   const session = await getServerSession(authOptions);
   const order = await prisma.order.findUnique({
@@ -60,30 +63,30 @@ export default async function OrderDetailPage({ params }: { params: { orderNumbe
             ))}
           </ul>
 
-          {shipment && (
+          {shipment?.awbNumber ? (
             <section className="mt-10">
               <h2 className="font-serif text-xl text-ink-900">Tracking</h2>
               <div className="mt-4 border border-ivory-300 bg-ivory-50 p-5 text-sm">
-                <div>Courier: <strong>{shipment.courierName ?? '—'}</strong></div>
-                <div>AWB: <strong>{shipment.awbNumber ?? 'Not yet generated'}</strong></div>
-                {shipment.trackingUrl && (
-                  <a className="link-elegant mt-2 inline-block text-maroon-600" href={shipment.trackingUrl} target="_blank" rel="noopener noreferrer">
-                    Track on courier site →
-                  </a>
+                <div>Shipping partner: <strong>{shipment.courierName ?? '—'}</strong></div>
+                <div>Tracking id: <strong>{shipment.awbNumber}</strong></div>
+                {shipment.shippedAt && (
+                  <div className="mt-1 text-xs text-ink-500">Dispatched {formatDateTime(shipment.shippedAt)}</div>
                 )}
-                {shipment.events.length > 0 && (
-                  <ol className="mt-4 space-y-2 border-t border-ivory-300 pt-4">
-                    {shipment.events.map((e) => (
-                      <li key={e.id} className="flex justify-between text-xs">
-                        <span>{e.status}{e.location ? ` · ${e.location}` : ''}</span>
-                        <span className="text-ink-500">{formatDateTime(e.occurredAt)}</span>
-                      </li>
-                    ))}
-                  </ol>
+                {shipment.trackingUrl && (
+                  <a className="link-elegant mt-3 inline-block text-maroon-600" href={shipment.trackingUrl} target="_blank" rel="noopener noreferrer">
+                    Track your shipment →
+                  </a>
                 )}
               </div>
             </section>
-          )}
+          ) : PROCESSING_STATUSES.has(order.status) ? (
+            <section className="mt-10">
+              <h2 className="font-serif text-xl text-ink-900">Tracking</h2>
+              <div className="mt-4 border border-ivory-300 bg-ivory-50 p-5 text-sm text-ink-700">
+                Your order is confirmed and being prepared. Tracking details will appear here once it is dispatched.
+              </div>
+            </section>
+          ) : null}
         </div>
 
         {/* Summary + address */}

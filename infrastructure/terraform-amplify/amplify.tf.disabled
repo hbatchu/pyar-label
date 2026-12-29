@@ -77,7 +77,7 @@ resource "aws_amplify_app" "main" {
               commands:
                 # Persist server-side env vars for the SSR runtime (build-only in Amplify).
                 # Allowlist — do NOT dump all of `env` (would leak the build role's AWS creds).
-                - env | grep -E '^(DATABASE_URL|DIRECT_URL|NEXTAUTH_SECRET|NEXTAUTH_URL|S3_BUCKET|S3_PUBLIC_BASE_URL|AWS_REGION|SES_FROM_EMAIL|MSG91_AUTH_KEY|MSG91_SENDER_ID|MSG91_OTP_TEMPLATE_ID|REDIS_URL|CASHFREE_APP_ID|CASHFREE_SECRET_KEY|CASHFREE_ENV|CASHFREE_WEBHOOK_SECRET|NEXT_PUBLIC_CASHFREE_MODE|GOOGLE_CLIENT_ID|GOOGLE_CLIENT_SECRET|MEILISEARCH_HOST|MEILISEARCH_API_KEY|SHIPROCKET_EMAIL|SHIPROCKET_PASSWORD|SHIPROCKET_CHANNEL_ID|SHIPROCKET_PICKUP_LOCATION|SHIPROCKET_WEBHOOK_TOKEN|SHOW_SAMPLE_DATA)=' >> .env.production || true
+                - env | grep -E '^(DATABASE_URL|DIRECT_URL|NEXTAUTH_SECRET|NEXTAUTH_URL|S3_BUCKET|S3_PUBLIC_BASE_URL|AWS_REGION|SES_FROM_EMAIL|MSG91_AUTH_KEY|MSG91_SENDER_ID|MSG91_OTP_TEMPLATE_ID|REDIS_URL|CASHFREE_APP_ID|CASHFREE_SECRET_KEY|CASHFREE_ENV|CASHFREE_WEBHOOK_SECRET|NEXT_PUBLIC_CASHFREE_MODE|GOOGLE_CLIENT_ID|GOOGLE_CLIENT_SECRET|MEILISEARCH_HOST|MEILISEARCH_API_KEY|SHOW_SAMPLE_DATA)=' >> .env.production || true
                 - npm run build
           artifacts:
             baseDirectory: .next
@@ -118,8 +118,6 @@ resource "aws_amplify_app" "main" {
     NEXTAUTH_SECRET     = "REPLACE_ME_openssl_rand_base64_32"
     CASHFREE_APP_ID     = "REPLACE_ME"
     CASHFREE_SECRET_KEY = "REPLACE_ME"
-    SHIPROCKET_EMAIL    = "REPLACE_ME"
-    SHIPROCKET_PASSWORD = "REPLACE_ME"
     # REDIS_URL intentionally unset — the app uses its in-memory fallback.
   }
 
@@ -129,8 +127,6 @@ resource "aws_amplify_app" "main" {
       environment_variables["NEXTAUTH_SECRET"],
       environment_variables["CASHFREE_APP_ID"],
       environment_variables["CASHFREE_SECRET_KEY"],
-      environment_variables["SHIPROCKET_EMAIL"],
-      environment_variables["SHIPROCKET_PASSWORD"],
       access_token,
     ]
   }

@@ -3,7 +3,7 @@
 // Covers: catalogue (products, variants, media, collections, attributes),
 // inventory (per-location stock, reservations), customers (auth, profiles,
 // addresses, wishlist), cart & orders (line items, discounts, taxes, refunds),
-// payments (Cashfree), shipments (ShipRocket), reviews, coupons, CMS,
+// payments (Cashfree), shipments (manual tracking), reviews, coupons, CMS,
 // admin RBAC, audit log.
 
 generator client {
@@ -626,18 +626,20 @@ model Refund {
 }
 
 // =============================================================
-// SHIPMENTS (ShipRocket)
+// SHIPMENTS (manual / admin-entered tracking)
 // =============================================================
+// No courier API. An admin fills in awbNumber (tracking id) + courierName
+// (shipping partner) + optional trackingUrl on the order after dispatch.
 model Shipment {
   id                    String         @id @default(cuid())
   orderId               String
   order                 Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
-  provider              String         @default("shiprocket")
-  providerShipmentId    String?        // shiprocket_shipment_id
-  providerOrderId       String?        // shiprocket_order_id
-  awbNumber             String?        @unique
-  courierName           String?
+  provider              String         @default("manual")
+  providerShipmentId    String?        // reserved (unused with manual tracking)
+  providerOrderId       String?        // reserved (unused with manual tracking)
+  awbNumber             String?        @unique // tracking / consignment id
+  courierName           String?        // shipping partner, e.g. Delhivery
   courierId             Int?
 
   status                ShipmentStatus @default(PENDING)

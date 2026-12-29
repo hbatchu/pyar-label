@@ -23,7 +23,6 @@
                           │            └────► S3   (media uploads)
                           │            └────► CloudFront invalidations
                           │            └────► Cashfree API (payments)
-                          │            └────► ShipRocket API (fulfillment)
                           │
           ┌───────────────┴───────────────────┐
           │                                   │
@@ -58,9 +57,9 @@
 6. Cashfree posts a webhook to `POST /api/webhooks/cashfree`:
    - Signature verified with HMAC-SHA256.
    - Idempotent: payment id dedupes.
-   - On `SUCCESS` → order → `CONFIRMED`, consumes reservation (quantity decrement + `StockMovement`), creates ShipRocket order, sends SES confirmation email.
+   - On `SUCCESS` → order → `CONFIRMED`, consumes reservation (quantity decrement + `StockMovement`), sends SES confirmation email.
    - On `FAILED` → order → `FAILED`, releases reservation.
-7. ShipRocket later pings `POST /api/webhooks/shiprocket` with scan updates → `Shipment.events` + `Order.status` transitions.
+7. Fulfillment is manual: an admin enters the tracking id + shipping partner on the order (`POST /api/admin/orders/[orderNumber]/ship`) → writes a `Shipment` and moves `Order.status` to SHIPPED/OUT_FOR_DELIVERY/DELIVERED. This surfaces on the customer's order page.
 
 ## Data model (high level)
 
