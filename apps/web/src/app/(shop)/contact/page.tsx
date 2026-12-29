@@ -45,7 +45,7 @@ export default function ContactPage() {
           <br />
           {MERCHANT_ADDRESS.line2}
           <br />
-          {MERCHANT_ADDRESS.city}, {MERCHANT_ADDRESS.state}
+          {MERCHANT_ADDRESS.city} {MERCHANT_ADDRESS.pincode}, {MERCHANT_ADDRESS.state}
           <br />
           {MERCHANT_ADDRESS.country}
         </address>

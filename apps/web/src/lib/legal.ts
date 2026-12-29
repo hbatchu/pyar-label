@@ -21,6 +21,7 @@ export const MERCHANT_ADDRESS = {
   line2: 'Satyanarayana Puram',
   city: 'Vijayawada',
   state: 'Andhra Pradesh',
+  pincode: '520011',
   country: 'India',
 } as const;
 
@@ -28,7 +29,7 @@ export const MERCHANT_ADDRESS = {
 export const MERCHANT_ADDRESS_LINE = [
   MERCHANT_ADDRESS.line1,
   MERCHANT_ADDRESS.line2,
-  MERCHANT_ADDRESS.city,
+  `${MERCHANT_ADDRESS.city} ${MERCHANT_ADDRESS.pincode}`,
   MERCHANT_ADDRESS.state,
   MERCHANT_ADDRESS.country,
 ].join(', ');
