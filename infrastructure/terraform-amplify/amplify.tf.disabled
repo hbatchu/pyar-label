@@ -13,7 +13,11 @@ locals {
   media_base_url = "https://${aws_cloudfront_distribution.media.domain_name}"
 }
 
-# ---------- Runtime role for the SSR compute (SES, S3, CloudFront invalidations) ----------
+# ---------- Role for the SSR compute (SES, S3, CloudFront invalidations) ----------
+# This single role is used BOTH as the app's service role (iam_service_role_arn)
+# and as its SSR runtime role (compute_role_arn). The compute role is what the
+# running Next.js server assumes for AWS SDK calls; without it, ses:SendEmail at
+# runtime fails and OTP/confirmation email returns 502.
 data "aws_iam_policy_document" "amplify_assume" {
   statement {
     actions = ["sts:AssumeRole"]
@@ -34,6 +38,11 @@ resource "aws_iam_role_policy" "amplify" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
+      {
+        Effect   = "Allow",
+        Action   = ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogGroups", "logs:DescribeLogStreams"],
+        Resource = "arn:aws:logs:${var.aws_region}:*:log-group:/aws/amplify*:*"
+      },
       { Effect = "Allow", Action = ["ses:SendEmail", "ses:SendRawEmail"], Resource = "*" },
       {
         Effect   = "Allow",
@@ -57,6 +66,9 @@ resource "aws_amplify_app" "main" {
   # access_token is only accepted alongside a repository.
   access_token         = var.github_access_token != "" ? var.github_access_token : null
   iam_service_role_arn = aws_iam_role.amplify.arn
+  # SSR runtime role — the running server assumes this for SES/S3/Secrets calls.
+  # Must be set, or runtime AWS SDK calls (e.g. ses:SendEmail) have no credentials.
+  compute_role_arn = aws_iam_role.amplify.arn
 
   # Monorepo: the Next.js app lives in apps/web.
   build_spec = <<-YAML
@@ -92,10 +104,10 @@ resource "aws_amplify_app" "main" {
   # App-wide environment. Non-sensitive values are inline; secrets are placeholders
   # you replace in the Amplify console (or wire to Secrets Manager) before go-live.
   environment_variables = {
-    NODE_ENV                = "production"
-    NEXT_TELEMETRY_DISABLED = "1"
+    NODE_ENV                  = "production"
+    NEXT_TELEMETRY_DISABLED   = "1"
     AMPLIFY_MONOREPO_APP_ROOT = "apps/web"
-    AMPLIFY_DIFF_DEPLOY     = "false"
+    AMPLIFY_DIFF_DEPLOY       = "false"
 
     NEXT_PUBLIC_SITE_NAME = "Pyar — The Ethnic Label"
     # NEXT_PUBLIC_SITE_URL / NEXTAUTH_URL are set on the branch — they depend on

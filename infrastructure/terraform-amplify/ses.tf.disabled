@@ -1,0 +1,25 @@
+# SES domain identity for transactional email + OTP (region ap-south-1).
+#
+# First created with the AWS CLI:
+#   aws sesv2 create-email-identity --email-identity pyar.co.in \
+#     --dkim-signing-attributes NextSigningKeyLength=RSA_2048_BIT --region ap-south-1
+# This file mirrors that live identity so the IaC is honest. Before `terraform
+# apply`, import it so TF adopts the existing identity:
+#   terraform import aws_sesv2_email_identity.domain pyar.co.in
+#
+# Easy DKIM is enabled; SES generates three CNAME tokens. They are published in
+# dns.tf (aws_route53_record.dkim); the live token values are pinned there in
+# locals.dkim_tokens. SES already has production access (not sandboxed).
+
+resource "aws_sesv2_email_identity" "domain" {
+  email_identity = var.domain_name
+
+  dkim_signing_attributes {
+    next_signing_key_length = "RSA_2048_BIT"
+  }
+}
+
+output "ses_dkim_tokens" {
+  description = "Publish each as <token>._domainkey.<domain> CNAME -> <token>.dkim.amazonses.com (see dns.tf)."
+  value       = aws_sesv2_email_identity.domain.dkim_signing_attributes[0].tokens
+}

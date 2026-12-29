@@ -3,8 +3,9 @@ terraform {
 
   required_providers {
     aws = {
-      source  = "hashicorp/aws"
-      version = "~> 5.60"
+      source = "hashicorp/aws"
+      # >= 5.76 for aws_amplify_app.compute_role_arn (the SSR runtime role).
+      version = "~> 5.76"
     }
     random = {
       source  = "hashicorp/random"
