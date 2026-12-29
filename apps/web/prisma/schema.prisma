@@ -116,6 +116,13 @@ enum OtpPurpose {
   CHECKOUT_VERIFY
 }
 
+enum LoyaltyReason {
+  EARN      // points awarded for a paid order
+  REDEEM    // points spent at checkout
+  ADJUST    // manual admin adjustment
+  REVERSAL  // refund / cancellation reversal
+}
+
 // =============================================================
 // AUTH / USERS — NextAuth-compatible
 // =============================================================
@@ -137,6 +144,9 @@ model User {
   gender          String?
   marketingOptIn  Boolean  @default(false)
 
+  // Loyalty (Pyar points) — denormalized balance; ledger is the source of truth.
+  loyaltyPoints   Int      @default(0)
+
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
   lastLoginAt     DateTime?
@@ -148,6 +158,7 @@ model User {
   carts           Cart[]
   wishlist        WishlistItem[]
   reviews         Review[]
+  loyaltyTxns     LoyaltyTransaction[]
   auditLogs       AuditLog[]      @relation("ActorAuditLogs")
 
   @@index([role])
@@ -519,6 +530,10 @@ model Order {
   couponCode        String?
   notes             String?        @db.Text
 
+  // Loyalty (Pyar points) applied to / earned by this order
+  pointsRedeemed    Int            @default(0) // points spent (₹1 each) at checkout
+  pointsEarned      Int            @default(0) // points awarded once paid
+
   // Addresses — snapshotted FK + JSON for immutable record
   shippingAddressId String?
   shippingAddress   Address?       @relation("OrderShippingAddress", fields: [shippingAddressId], references: [id], onDelete: SetNull)
@@ -723,6 +738,21 @@ model WishlistItem {
   @@unique([userId, productId])
 }
 
+// Pyar points ledger. Each row is an immutable credit (+) or debit (-);
+// User.loyaltyPoints is the running balance kept in step inside transactions.
+model LoyaltyTransaction {
+  id        String        @id @default(cuid())
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  delta     Int           // positive = earned, negative = redeemed
+  reason    LoyaltyReason
+  orderId   String?       // the order this relates to, if any
+  note      String?
+  createdAt DateTime      @default(now())
+  @@index([userId, createdAt])
+  @@index([orderId])
+}
+
 model Review {
   id         String   @id @default(cuid())
   productId  String
@@ -797,6 +827,18 @@ model Newsletter {
   source     String?  // "footer", "popup"
   subscribed Boolean  @default(true)
   createdAt  DateTime @default(now())
+}
+
+// =============================================================
+// FEATURE FLAGS — runtime toggles managed from the admin panel
+// =============================================================
+// The known flags and their defaults live in src/lib/flags.ts. A row here
+// overrides the default; a missing row falls back to the registry default.
+model FeatureFlag {
+  key         String   @id // e.g. "loyalty", "wishlist_alerts"
+  enabled     Boolean  @default(false)
+  updatedAt   DateTime @updatedAt
+  updatedById String?
 }
 
 // =============================================================

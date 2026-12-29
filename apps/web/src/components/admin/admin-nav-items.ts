@@ -8,6 +8,7 @@ import {
   Ticket,
   Megaphone,
   Newspaper,
+  ToggleLeft,
 } from 'lucide-react';
 
 /**
@@ -26,4 +27,5 @@ export const ADMIN_NAV = [
   { href: '/admin/blog', label: 'Journal', icon: Newspaper },
   { href: '/admin/reviews', label: 'Reviews', icon: Star },
   { href: '/admin/customers', label: 'Customers', icon: Users },
+  { href: '/admin/flags', label: 'Feature flags', icon: ToggleLeft },
 ];

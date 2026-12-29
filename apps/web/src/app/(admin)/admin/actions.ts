@@ -10,6 +10,8 @@ import { slugify } from '@/lib/format';
 import { DRESS_TYPES } from '@/lib/brand';
 import { prefixForHandle, formatCode, codeNumber } from '@/lib/product-code';
 import { reindexProductSafe } from '@/lib/search-sync';
+import { notifyPriceDrop, notifyBackInStock } from '@/lib/wishlist-alerts';
+import { FLAGS, getFlags, type FlagKey } from '@/lib/flags';
 
 /** Next free human code (AR001, KS002, …) for a garment type. */
 async function nextProductCode(handle: string): Promise<string> {
@@ -38,6 +40,7 @@ export async function updateProduct(form: FormData) {
   await requireStaff();
   const { id, price, offlineUnitsSold, status } = productSchema.parse(Object.fromEntries(form));
   const current = await prisma.product.findUniqueOrThrow({ where: { id }, select: { basePrice: true, publishedAt: true } });
+  const oldPrice = Number(current.basePrice);
   await prisma.$transaction([
     prisma.product.update({
       where: { id },
@@ -48,6 +51,64 @@ export async function updateProduct(form: FormData) {
   ]);
   reindexProductSafe(id);
   revalidatePath('/', 'layout');
+  // Nudge everyone who saved this piece if the price fell and it's still live.
+  if (price < oldPrice && status === 'ACTIVE') {
+    await notifyPriceDrop(id, oldPrice, price);
+  }
+}
+
+// =============================================================
+// RESTOCK — set a variant's on-hand quantity; alert wishlisters on 0 → in-stock
+// =============================================================
+const restockSchema = z.object({
+  itemId: z.string().cuid(),
+  quantity: z.coerce.number().int().min(0).max(100_000),
+});
+
+/** Available units for a product = Σ over its variants of max(0, onHand − reserved). */
+async function productAvailability(productId: string): Promise<number> {
+  const items = await prisma.inventoryItem.findMany({
+    where: { variant: { productId } },
+    select: { quantity: true, reserved: true },
+  });
+  return items.reduce((s, i) => s + Math.max(0, i.quantity - i.reserved), 0);
+}
+
+export async function restockVariant(form: FormData) {
+  await requireStaff();
+  const { itemId, quantity } = restockSchema.parse(Object.fromEntries(form));
+  const item = await prisma.inventoryItem.findUniqueOrThrow({
+    where: { id: itemId },
+    select: { id: true, quantity: true, locationId: true, variantId: true, variant: { select: { productId: true } } },
+  });
+  const productId = item.variant.productId;
+
+  const availableBefore = await productAvailability(productId);
+  const delta = quantity - item.quantity;
+
+  await prisma.$transaction(async (tx) => {
+    await tx.inventoryItem.update({ where: { id: itemId }, data: { quantity } });
+    if (delta !== 0) {
+      await tx.stockMovement.create({
+        data: {
+          variantId: item.variantId,
+          locationId: item.locationId,
+          delta,
+          reason: 'PURCHASE_ORDER',
+          note: 'Admin restock',
+        },
+      });
+    }
+  });
+
+  const availableAfter = await productAvailability(productId);
+  revalidatePath('/admin/inventory');
+  revalidatePath('/', 'layout');
+
+  // Edge trigger: product just went from out-of-stock to in-stock.
+  if (availableBefore === 0 && availableAfter > 0) {
+    await notifyBackInStock(productId);
+  }
 }
 
 /** Append uploaded images to an existing product (used from the products list). */
@@ -350,4 +411,23 @@ export async function deleteReview(form: FormData) {
   await requireStaff();
   await prisma.review.delete({ where: { id: z.string().cuid().parse(form.get('id')) } });
   revalidatePath('/', 'layout');
+}
+
+// =============================================================
+// FEATURE FLAGS
+// =============================================================
+const VALID_FLAG_KEYS = FLAGS.map((f) => f.key) as [FlagKey, ...FlagKey[]];
+
+export async function toggleFlag(form: FormData) {
+  await requireStaff();
+  const session = await getServerSession(authOptions);
+  const key = z.enum(VALID_FLAG_KEYS).parse(form.get('key'));
+  const current = (await getFlags())[key];
+  await prisma.featureFlag.upsert({
+    where: { key },
+    create: { key, enabled: !current, updatedById: session?.user?.id ?? null },
+    update: { enabled: !current, updatedById: session?.user?.id ?? null },
+  });
+  revalidatePath('/', 'layout');
+  revalidatePath('/admin/flags');
 }

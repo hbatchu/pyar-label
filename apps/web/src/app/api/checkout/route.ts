@@ -8,6 +8,8 @@ import { getOrCreateCart, computeTotals, includedGst } from '@/lib/cart';
 import { evaluateCoupon } from '@/lib/coupon';
 import { createCashfreeOrder } from '@/lib/cashfree';
 import { nextOrderNumber } from '@/lib/format';
+import { isFlagEnabled } from '@/lib/flags';
+import { maxRedeemablePoints } from '@/lib/loyalty';
 
 const schema = z.object({
   email: z.string().email(),
@@ -19,6 +21,7 @@ const schema = z.object({
   state: z.string().min(2),
   pincode: z.string().regex(/^\d{6}$/),
   paymentMethod: z.literal('PREPAID').optional(),
+  redeemPoints: z.coerce.number().int().min(0).max(1_000_000).optional(),
 });
 
 export async function POST(req: Request) {
@@ -33,7 +36,17 @@ export async function POST(req: Request) {
 
   // Re-validate the coupon at checkout time (cart may have changed since it was applied).
   const applied = cart.couponCode ? (await evaluateCoupon(cart.couponCode, cart)).applied : undefined;
-  const totals = computeTotals(cart, { couponDiscount: applied?.discount ?? 0 });
+
+  // Pyar points redemption — only for signed-in users while the flag is on. 1 point = ₹1,
+  // capped at 20% of the subtotal and the user's balance (re-checked server-side).
+  let redeemPoints = 0;
+  if ((data.redeemPoints ?? 0) > 0 && session?.user?.id && (await isFlagEnabled('loyalty'))) {
+    const subtotal = cart.lines.reduce((s, l) => s + Number(l.unitPrice) * l.quantity, 0);
+    const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { loyaltyPoints: true } });
+    redeemPoints = Math.min(data.redeemPoints ?? 0, maxRedeemablePoints(subtotal, user?.loyaltyPoints ?? 0));
+  }
+
+  const totals = computeTotals(cart, { couponDiscount: applied?.discount ?? 0, pointsDiscount: redeemPoints });
 
   // Transactionally: create address, order, lines; reserve stock
   const order = await prisma.$transaction(async (tx) => {
@@ -69,6 +82,7 @@ export async function POST(req: Request) {
         taxTotal: new Prisma.Decimal(totals.tax),
         grandTotal: new Prisma.Decimal(totals.grandTotal),
         couponCode: applied?.code ?? null,
+        pointsRedeemed: redeemPoints,
         shippingAddressId: addr.id,
         billingAddressId: addr.id,
         shippingSnapshot: addr as unknown as Prisma.JsonObject,

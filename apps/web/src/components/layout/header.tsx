@@ -71,7 +71,7 @@ export function Header({ cartCount = 0 }: { cartCount?: number }) {
           <Logo key={compact ? 'compact' : 'full'} variant={compact ? 'wordmark' : 'full'} />
 
           <div className="-mr-2 flex items-center justify-end md:gap-2">
-            <Link href={accountHref} aria-label={session ? 'Your account' : 'Sign in'} className={cn(ICON_BUTTON, 'hidden sm:flex')}>
+            <Link href={accountHref} aria-label={session ? 'Your account' : 'Sign in'} className={ICON_BUTTON}>
               <User className={ICON} strokeWidth={1.6} />
               <span className="hidden max-w-28 truncate text-base xl:inline">{session ? `Hi, ${firstName ?? 'there'}` : 'Sign in'}</span>
             </Link>

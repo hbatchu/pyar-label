@@ -7,6 +7,8 @@ import {
 } from '@/lib/cashfree';
 import { sendEmailAsync } from '@/lib/email';
 import { renderOrderConfirmationEmail } from '@/lib/emails/order-confirmation';
+import { isFlagEnabled } from '@/lib/flags';
+import { pointsEarnedFor, creditPoints, debitPoints } from '@/lib/loyalty';
 
 /**
  * Cashfree webhook — Orders / Payments / Refunds.
@@ -73,11 +75,24 @@ export async function POST(req: Request) {
   }
 
   if (newStatus === 'SUCCESS' && order.status === 'PENDING') {
+    const loyaltyOn = await isFlagEnabled('loyalty');
+    const earnPoints = loyaltyOn && order.userId ? pointsEarnedFor(Number(order.grandTotal)) : 0;
+
     await prisma.$transaction(async (tx) => {
       await tx.order.update({
         where: { id: order.id },
-        data: { status: 'CONFIRMED' },
+        data: { status: 'CONFIRMED', pointsEarned: earnPoints },
       });
+
+      // Pyar points: spend what was redeemed at checkout, then award what's earned.
+      if (loyaltyOn && order.userId) {
+        if (order.pointsRedeemed > 0) {
+          await debitPoints(tx, { userId: order.userId, points: order.pointsRedeemed, orderId: order.id, note: order.orderNumber });
+        }
+        if (earnPoints > 0) {
+          await creditPoints(tx, { userId: order.userId, points: earnPoints, orderId: order.id, note: order.orderNumber });
+        }
+      }
       await tx.orderEvent.create({
         data: { orderId: order.id, type: 'payment.success', payload: event as unknown as object },
       });

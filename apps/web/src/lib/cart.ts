@@ -106,10 +106,13 @@ export const DEFAULT_GST_RATE = 5;
 export const includedGst = (amount: number, rate: number) => round2((amount * rate) / (100 + rate));
 
 /** Listed prices include GST and delivery, so the customer pays exactly what the product page shows. */
-export function computeTotals(cart: CartWithLines, opts: { couponDiscount?: number } = {}): CartTotals {
+export function computeTotals(
+  cart: CartWithLines,
+  opts: { couponDiscount?: number; pointsDiscount?: number } = {},
+): CartTotals {
   const subtotal = cart.lines.reduce((s, l) => s + Number(l.unitPrice) * l.quantity, 0);
   const itemCount = cart.lines.reduce((s, l) => s + l.quantity, 0);
-  const discount = Math.min(opts.couponDiscount ?? 0, subtotal);
+  const discount = Math.min((opts.couponDiscount ?? 0) + (opts.pointsDiscount ?? 0), subtotal);
   const payable = subtotal - discount;
 
   const tax = cart.lines.reduce((s, l) => {

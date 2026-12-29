@@ -12,6 +12,8 @@ import { Badges, Stars } from '@/components/shop/social-proof';
 import { WishlistButton } from '@/components/shop/wishlist-button';
 import { AddToCart } from '@/components/shop/add-to-cart';
 import { ProductGrid } from '@/components/shop/product-card';
+import { RecentlyViewed, TrackRecentlyViewed } from '@/components/shop/recently-viewed';
+import { isFlagEnabled } from '@/lib/flags';
 import type { Metadata } from 'next';
 
 export const revalidate = 300;
@@ -57,6 +59,8 @@ export default async function ProductPage({ params }: { params: { slug: string }
     product.reviews.length > 0
       ? product.reviews.reduce((s, r) => s + r.rating, 0) / product.reviews.length
       : undefined;
+
+  const showRecentlyViewed = await isFlagEnabled('recently_viewed');
 
   const related = await prisma.product.findMany({
     where: {
@@ -252,9 +256,12 @@ export default async function ProductPage({ params }: { params: { slug: string }
           </section>
         )}
 
+        {showRecentlyViewed && <RecentlyViewed excludeId={product.id} />}
+
         {/* Clearance for the sticky mobile Add to bag bar */}
         <div className="h-24 md:hidden" aria-hidden />
       </div>
+      {showRecentlyViewed && <TrackRecentlyViewed productId={product.id} />}
     </>
   );
 }

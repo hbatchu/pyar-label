@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Input, Label } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { formatInr } from '@/lib/format';
 
 declare global {
   interface Window {
@@ -30,12 +31,15 @@ type FormData = z.infer<typeof schema>;
 export function CheckoutForm({
   prefill,
   cashfreeMode,
+  loyalty,
 }: {
   prefill: { email: string; name: string };
   cashfreeMode: string;
+  loyalty?: { points: number; value: number };
 }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [usePoints, setUsePoints] = useState(false);
 
   const form = useForm<FormData>({
     resolver: zodResolver(schema),
@@ -58,7 +62,11 @@ export function CheckoutForm({
       const res = await fetch('/api/checkout', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ ...data, paymentMethod: 'PREPAID' }),
+        body: JSON.stringify({
+          ...data,
+          paymentMethod: 'PREPAID',
+          redeemPoints: usePoints && loyalty ? loyalty.points : 0,
+        }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? 'Could not start checkout');
@@ -118,6 +126,28 @@ export function CheckoutForm({
           </div>
         </div>
       </section>
+
+      {loyalty && loyalty.points > 0 && (
+        <section>
+          <h2 className="font-serif text-xl text-ink-900">Pyar points</h2>
+          <label className="mt-4 flex cursor-pointer items-start gap-3 border border-ivory-300 bg-white p-4">
+            <input
+              type="checkbox"
+              checked={usePoints}
+              onChange={(e) => setUsePoints(e.target.checked)}
+              className="mt-1 h-4 w-4 accent-maroon-600"
+            />
+            <span className="text-sm">
+              <span className="font-semibold text-ink-900">
+                Use {loyalty.points} points to save {formatInr(loyalty.value)}
+              </span>
+              <span className="mt-0.5 block text-xs text-ink-500">
+                Applied to this order’s total. 1 point = ₹1.
+              </span>
+            </span>
+          </label>
+        </section>
+      )}
 
       <section>
         <h2 className="font-serif text-xl text-ink-900">Payment</h2>

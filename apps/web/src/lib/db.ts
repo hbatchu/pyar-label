@@ -48,6 +48,9 @@ function createPrismaClient() {
 
 type ExtendedPrismaClient = ReturnType<typeof createPrismaClient>;
 
+/** The client handed to an interactive `$transaction(async (tx) => …)` callback. */
+export type PrismaTransactionClient = Parameters<Parameters<ExtendedPrismaClient['$transaction']>[0]>[0];
+
 const globalForPrisma = globalThis as unknown as { prisma?: ExtendedPrismaClient };
 
 export const prisma = globalForPrisma.prisma ?? createPrismaClient();

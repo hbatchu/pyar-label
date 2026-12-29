@@ -6,6 +6,8 @@ import { Hero } from '@/components/shop/hero';
 import { CollectionCarousel, type CarouselSlide } from '@/components/shop/collection-carousel';
 import { TrustBar } from '@/components/shop/trust-bar';
 import { ProductGrid } from '@/components/shop/product-card';
+import { RecentlyViewed } from '@/components/shop/recently-viewed';
+import { isFlagEnabled } from '@/lib/flags';
 import { cardInclude, toCards, type ProductCardData } from '@/lib/catalog';
 import { prisma } from '@/lib/db';
 import { buildMetadata } from '@/lib/seo';
@@ -54,6 +56,7 @@ export default async function HomePage() {
   const trending = products.filter((p) => p.stats?.trending && !p.stats.bestSeller).slice(0, 4);
   const shown = new Set([...bestSellers, ...trending].map((p) => p.id));
   const newest = products.filter((p) => !shown.has(p.id)).slice(0, 8);
+  const showRecentlyViewed = await isFlagEnabled('recently_viewed');
 
   return (
     <>
@@ -100,6 +103,8 @@ export default async function HomePage() {
       </section>
 
       <Shelf title="New arrivals" href="/collections/new-arrivals" products={newest} />
+
+      {showRecentlyViewed && <RecentlyViewed />}
 
       <div className="mt-20">
         <TrustBar />

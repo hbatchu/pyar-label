@@ -2,9 +2,12 @@ import { redirect } from 'next/navigation';
 import Script from 'next/script';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import { prisma } from '@/lib/db';
 import { getCart, computeTotals } from '@/lib/cart';
 import { formatInr } from '@/lib/format';
 import { buildMetadata } from '@/lib/seo';
+import { isFlagEnabled } from '@/lib/flags';
+import { maxRedeemablePoints, pointsToInr } from '@/lib/loyalty';
 import { CheckoutForm } from '@/components/shop/checkout-form';
 import type { Metadata } from 'next';
 
@@ -24,6 +27,14 @@ export default async function CheckoutPage() {
     ? { email: session.user.email ?? '', name: session.user.name ?? '' }
     : { email: '', name: '' };
 
+  // Pyar points the signed-in shopper can spend on this order (flag-gated).
+  let loyalty: { points: number; value: number } | undefined;
+  if (session?.user?.id && (await isFlagEnabled('loyalty'))) {
+    const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { loyaltyPoints: true } });
+    const redeemable = maxRedeemablePoints(totals.subtotal, user?.loyaltyPoints ?? 0);
+    if (redeemable > 0) loyalty = { points: redeemable, value: pointsToInr(redeemable) };
+  }
+
   return (
     <>
       <Script
@@ -38,6 +49,7 @@ export default async function CheckoutPage() {
           <CheckoutForm
             prefill={prefill}
             cashfreeMode={process.env.NEXT_PUBLIC_CASHFREE_MODE ?? 'sandbox'}
+            loyalty={loyalty}
           />
 
           <aside className="h-fit border border-ivory-300 bg-ivory-50 p-6 lg:sticky lg:top-32">
