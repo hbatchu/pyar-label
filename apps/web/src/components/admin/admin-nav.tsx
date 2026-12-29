@@ -3,34 +3,11 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import {
-  LayoutDashboard,
-  Package,
-  ShoppingCart,
-  Users,
-  Boxes,
-  Star,
-  Ticket,
-  Megaphone,
-  Newspaper,
-  Menu,
-  X,
-} from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { Logo } from '@/components/layout/logo';
 import { SignOutButton } from '@/components/layout/sign-out-button';
 import { cn } from '@/lib/utils';
-
-export const ADMIN_NAV = [
-  { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/admin/orders', label: 'Orders', icon: ShoppingCart },
-  { href: '/admin/products', label: 'Products', icon: Package },
-  { href: '/admin/inventory', label: 'Inventory', icon: Boxes },
-  { href: '/admin/coupons', label: 'Coupons', icon: Ticket },
-  { href: '/admin/banners', label: 'Sale Banner', icon: Megaphone },
-  { href: '/admin/blog', label: 'Journal', icon: Newspaper },
-  { href: '/admin/reviews', label: 'Reviews', icon: Star },
-  { href: '/admin/customers', label: 'Customers', icon: Users },
-];
+import { ADMIN_NAV } from './admin-nav-items';
 
 /** Mobile-only top bar + slide-in drawer, so every admin option is reachable on a phone. */
 export function AdminMobileNav({ userLabel, role }: { userLabel: string; role: string }) {

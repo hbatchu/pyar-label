@@ -4,7 +4,8 @@ import { redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { Logo } from '@/components/layout/logo';
-import { ADMIN_NAV, AdminMobileNav } from '@/components/admin/admin-nav';
+import { ADMIN_NAV } from '@/components/admin/admin-nav-items';
+import { AdminMobileNav } from '@/components/admin/admin-nav';
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
