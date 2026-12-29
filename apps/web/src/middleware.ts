@@ -5,12 +5,14 @@ import { getToken } from 'next-auth/jwt';
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
-  // Protect /admin and /account — redirect to /login
-  if (pathname.startsWith('/admin') || pathname.startsWith('/account')) {
+  // Protect /admin and /account. Unauthenticated admins go to the admin-only
+  // sign-in (/admin-login); customers go to /login.
+  const isAdminArea = pathname.startsWith('/admin');
+  if (isAdminArea || pathname.startsWith('/account')) {
     const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET });
     if (!token) {
       const url = req.nextUrl.clone();
-      url.pathname = '/login';
+      url.pathname = isAdminArea ? '/admin-login' : '/login';
       url.searchParams.set('callbackUrl', pathname);
       return NextResponse.redirect(url);
     }
