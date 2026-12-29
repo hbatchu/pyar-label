@@ -8,7 +8,7 @@ import { ADMIN_NAV, AdminMobileNav } from '@/components/admin/admin-nav';
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
-  if (!session?.user || !['ADMIN', 'SUPERADMIN', 'STAFF'].includes(session.user.role)) redirect('/login');
+  if (!session?.user || !['ADMIN', 'SUPERADMIN', 'STAFF'].includes(session.user.role)) redirect('/admin-login');
 
   const userLabel = session.user.name ?? session.user.email ?? 'Admin';
 
