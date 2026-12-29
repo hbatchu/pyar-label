@@ -1,36 +1,36 @@
 # Route 53 DNS for pyar.co.in.
 #
 # This zone and its records were first created with the AWS CLI (hosted zone
-# Z0855823112LY81N3WY3E). This file mirrors that live state so the IaC is honest.
+# Z05143923BJRKOB4TWK0). This file mirrors that live state so the IaC is honest.
 # Before `terraform apply`, import the existing objects so TF adopts them instead
 # of trying to create a second zone (which would get different nameservers):
 #
-#   terraform import aws_route53_zone.main Z0855823112LY81N3WY3E
-#   terraform import 'aws_route53_record.apex'        Z0855823112LY81N3WY3E_pyar.co.in_A
-#   terraform import 'aws_route53_record.www'         Z0855823112LY81N3WY3E_www.pyar.co.in_CNAME
-#   terraform import 'aws_route53_record.acm'         Z0855823112LY81N3WY3E__0c9b662059bab91e831505bbf06eaa4c.pyar.co.in_CNAME
-#   terraform import 'aws_route53_record.spf'         Z0855823112LY81N3WY3E_pyar.co.in_TXT
-#   terraform import 'aws_route53_record.dmarc'       Z0855823112LY81N3WY3E__dmarc.pyar.co.in_TXT
-#   terraform import 'aws_route53_record.dkim["..."]' Z0855823112LY81N3WY3E_<host>_CNAME   # one per token
+#   terraform import aws_route53_zone.main Z05143923BJRKOB4TWK0
+#   terraform import 'aws_route53_record.apex'        Z05143923BJRKOB4TWK0_pyar.co.in_A
+#   terraform import 'aws_route53_record.www'         Z05143923BJRKOB4TWK0_www.pyar.co.in_CNAME
+#   terraform import 'aws_route53_record.acm'         Z05143923BJRKOB4TWK0__663a06864e54b72e693b454d142c07df.pyar.co.in_CNAME
+#   terraform import 'aws_route53_record.spf'         Z05143923BJRKOB4TWK0_pyar.co.in_TXT
+#   terraform import 'aws_route53_record.dmarc'       Z05143923BJRKOB4TWK0__dmarc.pyar.co.in_TXT
+#   terraform import 'aws_route53_record.dkim["..."]' Z05143923BJRKOB4TWK0_<host>_CNAME   # one per token
 #
-# After importing, change the domain's nameservers at the registrar (Hostinger)
+# After importing, change the domain's nameservers at the registrar (GoDaddy)
 # to aws_route53_zone.main.name_servers.
 
 locals {
   # Amplify's managed CloudFront target for the main branch. Amplify owns this
   # distribution; it is not a Terraform-managed resource, so the name is pinned
   # here (read it from `aws amplify get-domain-association` if it ever changes).
-  amplify_cloudfront = "d2mtfyngi9d38.cloudfront.net"
+  amplify_cloudfront = "d22centwmiixm2.cloudfront.net"
 
   # ACM/Amplify domain-validation CNAME (from the domain association).
-  acm_validation_name  = "_0c9b662059bab91e831505bbf06eaa4c.${var.domain_name}"
-  acm_validation_value = "_a1dc63e62c32b149705bc778856d34df.wzccmgtwzk.acm-validations.aws."
+  acm_validation_name  = "_663a06864e54b72e693b454d142c07df.${var.domain_name}"
+  acm_validation_value = "_23f96e9d54cfcd82f6ad55c31052dfc7.wzccmgtwzk.acm-validations.aws."
 
   # SES DKIM tokens for the domain identity.
   dkim_tokens = [
-    "y5yscc53pd3mmstaqh5noelj4ahge2ao",
-    "pf3xhhnt7cnpsod32dhaoj5atvant5a4",
-    "35tl4lyr3fvmqztiatzmpfv2wbyktqy6",
+    "ihkj6wun42edxdrcmu6giu4x3p2p776b",
+    "zaft5ile3lfu2qtp4lhr3ecyfknv5qtt",
+    "o4nwct2qdm3liincw4pt3cw26us2pndo",
   ]
 }
 
@@ -94,10 +94,10 @@ resource "aws_route53_record" "dmarc" {
   name    = "_dmarc.${var.domain_name}"
   type    = "TXT"
   ttl     = 3600
-  records = ["v=DMARC1; p=reject"]
+  records = ["v=DMARC1; p=quarantine; pct=100"]
 }
 
 output "route53_name_servers" {
-  description = "Set these as the domain's nameservers at the registrar (Hostinger)."
+  description = "Set these as the domain's nameservers at the registrar (GoDaddy)."
   value       = aws_route53_zone.main.name_servers
 }
