@@ -4,6 +4,7 @@ import { Footer } from '@/components/layout/footer';
 import { PromoBanner, PromoBarFallback } from '@/components/layout/promo-banner';
 import { PageTransition } from '@/components/layout/page-transition';
 import { WhatsAppFab } from '@/components/layout/whatsapp-fab';
+import { BackToTop } from '@/components/layout/back-to-top';
 import { SHOW_SAMPLES } from '@/lib/catalog';
 import { getCart } from '@/lib/cart';
 import { getServerSession } from 'next-auth';
@@ -29,6 +30,7 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
         <PageTransition>{children}</PageTransition>
       </main>
       <Footer />
+      <BackToTop />
       <WhatsAppFab />
     </>
   );

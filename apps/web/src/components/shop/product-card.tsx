@@ -5,6 +5,7 @@ import { formatInr, priceDisplay } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { WishlistButton } from './wishlist-button';
 import { Badges, Stars } from './social-proof';
+import { Reveal } from '@/components/motion/reveal';
 
 const IMAGE_SIZES = '(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw';
 
@@ -18,10 +19,10 @@ export function ProductCard({ product, priority = false }: { product: ProductCar
         <div className="relative aspect-[3/4] overflow-hidden bg-ivory-200">
           {primary && (
             <Image src={primary.url} alt={primary.alt ?? product.title} fill sizes={IMAGE_SIZES} priority={priority}
-              className={cn('object-cover transition-opacity duration-500', hover && 'group-hover:opacity-0')} />
+              className={cn('object-cover transition-[opacity,transform] duration-700 group-hover:scale-[1.04]', hover && 'group-hover:opacity-0')} />
           )}
           {hover && (
-            <Image src={hover.url} alt="" fill sizes={IMAGE_SIZES} className="object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
+            <Image src={hover.url} alt="" fill sizes={IMAGE_SIZES} className="object-cover opacity-0 transition-[opacity,transform] duration-700 group-hover:scale-[1.04] group-hover:opacity-100" />
           )}
           <div className="absolute left-0 top-0 flex flex-col items-start gap-1">
             {product.isNew && (
@@ -65,7 +66,16 @@ export function ProductCard({ product, priority = false }: { product: ProductCar
 export function ProductGrid({ products, priorityCount = 0 }: { products: ProductCardData[]; priorityCount?: number }) {
   return (
     <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-6 lg:grid-cols-4">
-      {products.map((p, i) => <ProductCard key={p.id} product={p} priority={i < priorityCount} />)}
+      {products.map((p, i) =>
+        // Above-the-fold cards render immediately so they never delay the first paint.
+        i < priorityCount ? (
+          <ProductCard key={p.id} product={p} priority />
+        ) : (
+          <Reveal key={p.id} delay={(i % 4) * 0.07} y={20}>
+            <ProductCard product={p} />
+          </Reveal>
+        ),
+      )}
     </div>
   );
 }

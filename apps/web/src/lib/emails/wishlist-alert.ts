@@ -1,7 +1,6 @@
-import { baseEmail, btnPrimary } from './base';
+import { baseEmail, button, heading, paragraph, esc, siteUrl, C, FONT_SANS, FONT_SERIF } from './base';
 import { formatInr } from '../format';
-
-const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://pyar.co.in';
+import { absoluteUrl } from '../seo';
 
 interface AlertProduct {
   title: string;
@@ -9,42 +8,59 @@ interface AlertProduct {
   imageUrl?: string | null;
 }
 
-function productCard(p: AlertProduct): string {
+const REASON = 'You received this email because this piece is on your PYAR wishlist.';
+
+function productCard(p: AlertProduct, priceHtml = ''): string {
+  const url = siteUrl(`/product/${p.slug}`);
   const img = p.imageUrl
-    ? `<img src="${p.imageUrl}" alt="${p.title}" width="160" style="width:160px;max-width:40%;border-radius:6px;display:block;margin:0 auto 16px;">`
+    ? `<a href="${esc(url)}"><img src="${esc(absoluteUrl(p.imageUrl))}" alt="${esc(p.title)}" width="220" style="display:block;width:220px;max-width:100%;height:auto;margin:0 auto;border-radius:6px;border:1px solid ${C.line};"></a>`
     : '';
-  return `${img}<div style="font-family:'Playfair Display',Georgia,serif;font-size:22px;color:#6B0F1A;text-align:center;margin-bottom:4px;">${p.title}</div>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;background:${C.ivory};border-radius:8px;">
+    <tr>
+      <td align="center" style="padding:24px;">
+        ${img}
+        <div style="font-family:${FONT_SERIF};font-size:22px;line-height:1.3;color:${C.maroon};margin-top:16px;">${esc(p.title)}</div>
+        ${priceHtml}
+      </td>
+    </tr>
+  </table>`;
 }
 
 /** "Back in stock" nudge for a saved product. */
 export function renderBackInStockEmail(p: AlertProduct): string {
-  const url = `${SITE}/product/${p.slug}`;
   return baseEmail({
-    preheader: `${p.title} is back in stock`,
+    preheader: `Good news — ${p.title} is back in stock. These go quickly.`,
+    reason: REASON,
     body: `
-      <p style="font-size:16px;margin:0 0 16px;">Good news — a piece on your wishlist is available again.</p>
+      <div style="text-align:center;">
+        ${heading("It's back in stock")}
+        ${paragraph('A piece from your wishlist is available again. Popular sizes sell out fast, so don’t wait too long.', 'text-align:center;')}
+      </div>
       ${productCard(p)}
-      <p style="font-size:14px;color:#5C4A42;text-align:center;margin:0 0 24px;">These go quickly. Grab yours before it sells out again.</p>
-      <div style="text-align:center;">${btnPrimary(url, 'Shop it now')}</div>
+      ${button(siteUrl(`/product/${p.slug}`), 'Shop it now')}
     `,
   });
 }
 
 /** "Price dropped" nudge for a saved product. */
 export function renderPriceDropEmail(p: AlertProduct & { oldPrice: number; newPrice: number }): string {
-  const url = `${SITE}/product/${p.slug}`;
   const save = Math.max(0, Math.round(p.oldPrice - p.newPrice));
+  const percent = p.oldPrice > 0 ? Math.round((save / p.oldPrice) * 100) : 0;
+  const price = `<div style="margin-top:10px;font-family:${FONT_SANS};">
+      <span style="font-size:15px;color:${C.muted};text-decoration:line-through;">${formatInr(p.oldPrice)}</span>
+      &nbsp;<span style="font-size:24px;font-weight:700;color:${C.maroon};">${formatInr(p.newPrice)}</span>
+    </div>
+    ${save > 0 ? `<div style="display:inline-block;margin-top:10px;padding:4px 12px;border-radius:12px;background:#E8F0E3;font-family:${FONT_SANS};font-size:12px;font-weight:700;color:${C.sage};">You save ${formatInr(save)}${percent ? ` (${percent}% off)` : ''}</div>` : ''}`;
   return baseEmail({
-    preheader: `${p.title} just dropped to ${formatInr(p.newPrice)}`,
+    preheader: `${p.title} just dropped to ${formatInr(p.newPrice)}${save ? ` — save ${formatInr(save)}` : ''}.`,
+    reason: REASON,
     body: `
-      <p style="font-size:16px;margin:0 0 16px;">A piece on your wishlist just dropped in price.</p>
-      ${productCard(p)}
-      <p style="text-align:center;margin:0 0 20px;">
-        <span style="font-size:14px;color:#8A7A72;text-decoration:line-through;">${formatInr(p.oldPrice)}</span>
-        &nbsp;<span style="font-size:22px;font-weight:700;color:#6B0F1A;">${formatInr(p.newPrice)}</span>
-        ${save > 0 ? `&nbsp;<span style="font-size:13px;color:#4F7942;font-weight:600;">Save ${formatInr(save)}</span>` : ''}
-      </p>
-      <div style="text-align:center;">${btnPrimary(url, 'Shop at the new price')}</div>
+      <div style="text-align:center;">
+        ${heading('A price drop on your wishlist')}
+        ${paragraph('Something you saved is now available at a lower price.', 'text-align:center;')}
+      </div>
+      ${productCard(p, price)}
+      ${button(siteUrl(`/product/${p.slug}`), 'Shop at the new price')}
     `,
   });
 }

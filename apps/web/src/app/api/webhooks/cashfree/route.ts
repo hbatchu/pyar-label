@@ -142,9 +142,13 @@ export async function POST(req: Request) {
           discount: Number(order.discountTotal),
           tax: Number(order.taxTotal),
           grandTotal: Number(order.grandTotal),
+          pointsRedeemed: order.pointsRedeemed,
+          paymentMethod: mapCashfreeMethod(payment.payment_group),
           shippingAddress: {
             fullName: order.shippingAddress.fullName,
             line1: order.shippingAddress.line1,
+            line2: order.shippingAddress.line2,
+            landmark: order.shippingAddress.landmark,
             city: order.shippingAddress.city,
             state: order.shippingAddress.state,
             pincode: order.shippingAddress.pincode,

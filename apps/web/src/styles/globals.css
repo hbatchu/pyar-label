@@ -143,6 +143,21 @@ img, video, svg {
   to { opacity: 1; transform: none; }
 }
 
+/* Light sweep across text (React Bits "ShinyText"). Works on any text colour. */
+.shiny-text {
+  background-image: linear-gradient(110deg, currentColor 38%, #FFE8AA 50%, currentColor 62%);
+  background-size: 250% 100%;
+  background-position: 150% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shiny-text 4.5s linear infinite;
+}
+@keyframes shiny-text {
+  0% { background-position: 150% 0; }
+  100% { background-position: -50% 0; }
+}
+
 /* Mirror-arch frame, after the arched mirror in PYAR's videos */
 .arch { border-radius: 999px 999px 0 0; }
 

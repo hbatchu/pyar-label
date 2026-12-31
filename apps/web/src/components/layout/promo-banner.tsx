@@ -1,14 +1,21 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
+import { ShinyText } from '@/components/motion/shiny-text';
 
-export const DEFAULT_PROMO = '✨ Free shipping across India on every order ✨';
+export const DEFAULT_PROMO = 'Free shipping across India on every order';
 
 const FALLBACK_CLS =
   'bg-maroon-600 px-4 py-2.5 text-center text-sm font-semibold uppercase tracking-[0.12em] text-ivory-100 sm:text-base md:text-lg';
 
 /** Static default bar — also the streaming fallback while the DB is queried. */
 export function PromoBarFallback() {
-  return <p className={FALLBACK_CLS}>{DEFAULT_PROMO}</p>;
+  return (
+    <p className={FALLBACK_CLS}>
+      <span aria-hidden>✨ </span>
+      <ShinyText>{DEFAULT_PROMO}</ShinyText>
+      <span aria-hidden> ✨</span>
+    </p>
+  );
 }
 
 /**
@@ -30,12 +37,12 @@ export async function PromoBanner() {
   });
 
   if (!banner) {
-    return <p className={FALLBACK_CLS}>{DEFAULT_PROMO}</p>;
+    return <PromoBarFallback />;
   }
 
   const content = (
     <span className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5">
-      <span className="font-medium">{banner.title}</span>
+      <ShinyText className="font-semibold">{banner.title}</ShinyText>
       {banner.subtitle && <span className="opacity-80">· {banner.subtitle}</span>}
       {banner.cta && banner.linkUrl && (
         <span className="underline underline-offset-2">{banner.cta} →</span>
