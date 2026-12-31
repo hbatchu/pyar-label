@@ -1,9 +1,12 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useSession } from 'next-auth/react';
+import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { formatInr } from '@/lib/format';
+import { AuthGateModal } from '@/components/shop/auth-gate';
 
 interface Variant {
   id: string;
@@ -19,12 +22,24 @@ const LOW_STOCK_THRESHOLD = 5;
 
 export function AddToCart({ variants }: { variants: Variant[] }) {
   const router = useRouter();
+  const { status } = useSession();
   const [selected, setSelected] = useState<string | undefined>(
     variants.find((v) => v.inStock)?.id ?? variants[0]?.id,
   );
   const [qty, setQty] = useState(1);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [added, setAdded] = useState(false);
+  const [gateOpen, setGateOpen] = useState(false);
+  const addedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function celebrateAdd() {
+    // Pulse the header bag icon and show the confirmation toast.
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('cart:added'));
+    setAdded(true);
+    if (addedTimer.current) clearTimeout(addedTimer.current);
+    addedTimer.current = setTimeout(() => setAdded(false), 2600);
+  }
 
   const chosen = useMemo(() => variants.find((v) => v.id === selected), [variants, selected]);
   const maxQty = Math.min(10, Math.max(1, chosen?.available ?? 1));
@@ -46,10 +61,16 @@ export function AddToCart({ variants }: { variants: Variant[] }) {
         body: JSON.stringify({ variantId: chosen.id, quantity: safeQty }),
       });
       if (!res.ok) throw new Error((await res.json()).error ?? 'Could not add to bag');
-      if (buyNow) router.push('/checkout');
-      else {
-        router.refresh();
-        setMsg('Added to your bag ✓');
+      router.refresh();
+      if (buyNow) {
+        // Must be signed in to place an order — open the login popup if needed.
+        if (status === 'authenticated') router.push('/checkout');
+        else {
+          celebrateAdd();
+          setGateOpen(true);
+        }
+      } else {
+        celebrateAdd();
       }
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'Something went wrong');
@@ -153,6 +174,23 @@ export function AddToCart({ variants }: { variants: Variant[] }) {
         {chosen?.inStock ? (busy ? 'Adding…' : `Add to bag — ${formatInr((chosen?.price ?? 0) * safeQty)}`) : 'Sold out'}
       </button>
     </div>
+
+    {/* Added-to-bag confirmation toast */}
+    {added && (
+      <div
+        role="status"
+        className="fixed inset-x-0 bottom-24 z-50 flex justify-center px-4 md:bottom-10"
+      >
+        <div className="animate-cart-pop flex items-center gap-3 rounded-full bg-maroon-600 py-3 pl-3 pr-5 text-ivory-100 shadow-soft">
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-ivory-50 text-maroon-600">
+            <Check className="h-4 w-4" strokeWidth={3} />
+          </span>
+          <span className="text-sm font-semibold">Added to your bag</span>
+        </div>
+      </div>
+    )}
+
+    <AuthGateModal open={gateOpen} onClose={() => setGateOpen(false)} callbackUrl="/checkout" />
     </>
   );
 }

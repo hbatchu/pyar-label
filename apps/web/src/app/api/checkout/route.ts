@@ -22,6 +22,10 @@ const schema = z.object({
   pincode: z.string().regex(/^\d{6}$/),
   paymentMethod: z.literal('PREPAID').optional(),
   redeemPoints: z.coerce.number().int().min(0).max(1_000_000).optional(),
+  // Reuse a saved address (owned by the signed-in user) …
+  addressId: z.string().cuid().optional(),
+  // … or save the typed address to the account for next time.
+  saveAddress: z.coerce.boolean().optional(),
 });
 
 export async function POST(req: Request) {
@@ -50,21 +54,30 @@ export async function POST(req: Request) {
 
   // Transactionally: create address, order, lines; reserve stock
   const order = await prisma.$transaction(async (tx) => {
-    const addr = await tx.address.create({
-      data: {
-        userId: session?.user?.id ?? null,
-        type: 'BOTH',
-        fullName: data.fullName,
-        phone: data.phone,
-        email: data.email,
-        line1: data.line1,
-        line2: data.line2,
-        city: data.city,
-        state: data.state,
-        pincode: data.pincode,
-        country: 'IN',
-      },
-    });
+    // Address: reuse a saved one the user picked, otherwise create a row for this
+    // order. Saving to the address book only happens here, at order placement,
+    // and only when the shopper ticked "save this address".
+    let addr =
+      data.addressId && session?.user?.id
+        ? await tx.address.findFirst({ where: { id: data.addressId, userId: session.user.id } })
+        : null;
+    if (!addr) {
+      addr = await tx.address.create({
+        data: {
+          userId: data.saveAddress && session?.user?.id ? session.user.id : null,
+          type: 'BOTH',
+          fullName: data.fullName,
+          phone: data.phone,
+          email: data.email,
+          line1: data.line1,
+          line2: data.line2,
+          city: data.city,
+          state: data.state,
+          pincode: data.pincode,
+          country: 'IN',
+        },
+      });
+    }
 
     const counter = (await tx.order.count()) + 1;
     const orderNumber = nextOrderNumber(counter);

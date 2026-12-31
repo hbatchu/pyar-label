@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { buildMetadata } from '@/lib/seo';
 import { CartLineActions } from '@/components/shop/cart-line-actions';
 import { CouponForm } from '@/components/shop/coupon-form';
+import { CheckoutButton } from '@/components/shop/checkout-button';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = buildMetadata({ title: 'Your Bag', path: '/cart', noIndex: true });
@@ -98,9 +99,7 @@ export default async function CartPage() {
             <Row label="Grand total" value={formatInr(totals.grandTotal)} bold />
           </dl>
 
-          <Link href="/checkout" className="mt-6 block">
-            <Button size="lg" variant="primary" className="w-full">Proceed to checkout</Button>
-          </Link>
+          <CheckoutButton />
 
           <p className="mt-4 text-center text-[11px] text-ink-500">
             UPI · Cards · Netbanking · Wallets

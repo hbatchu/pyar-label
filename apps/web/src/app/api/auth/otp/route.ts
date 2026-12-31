@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { issueOtp } from '@/lib/otp';
 import { rateLimit } from '@/lib/redis';
+import { prisma } from '@/lib/db';
 
 const schema = z.object({
   identifier: z
@@ -18,6 +19,21 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   const parsed = schema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: parsed.error.errors[0].message }, { status: 400 });
+
+  // Login / password-reset OTPs only go to customers who already have an account.
+  if (parsed.data.purpose === 'LOGIN' || parsed.data.purpose === 'PASSWORD_RESET') {
+    const isEmail = parsed.data.identifier.includes('@');
+    const existing = await prisma.user.findUnique({
+      where: isEmail ? { email: parsed.data.identifier } : { phone: parsed.data.identifier },
+      select: { id: true },
+    });
+    if (!existing) {
+      return NextResponse.json(
+        { error: 'No PYAR account found for this mobile/email. Please create an account first.' },
+        { status: 404 },
+      );
+    }
+  }
 
   try {
     const r = await issueOtp(parsed.data);

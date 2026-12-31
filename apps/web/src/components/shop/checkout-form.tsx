@@ -28,32 +28,64 @@ const schema = z.object({
 });
 type FormData = z.infer<typeof schema>;
 
+export interface SavedAddress {
+  id: string;
+  fullName: string;
+  phone: string;
+  email: string;
+  line1: string;
+  line2: string;
+  city: string;
+  state: string;
+  pincode: string;
+}
+
 export function CheckoutForm({
   prefill,
+  savedAddresses = [],
   cashfreeMode,
   loyalty,
 }: {
   prefill: { email: string; name: string };
+  savedAddresses?: SavedAddress[];
   cashfreeMode: string;
   loyalty?: { points: number; value: number };
 }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [usePoints, setUsePoints] = useState(false);
+  // Address book: pick a saved address, or enter a new one (and optionally save it).
+  const [selectedId, setSelectedId] = useState<string | null>(savedAddresses[0]?.id ?? null);
+  const [saveAddress, setSaveAddress] = useState(savedAddresses.length === 0);
 
+  const first = savedAddresses[0];
   const form = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      email: prefill.email,
-      fullName: prefill.name,
-      phone: '',
-      line1: '',
-      line2: '',
-      city: '',
-      state: '',
-      pincode: '',
-    },
+    defaultValues: first
+      ? { email: first.email || prefill.email, phone: first.phone, fullName: first.fullName, line1: first.line1, line2: first.line2, city: first.city, state: first.state, pincode: first.pincode }
+      : { email: prefill.email, fullName: prefill.name, phone: '', line1: '', line2: '', city: '', state: '', pincode: '' },
   });
+
+  function chooseSaved(a: SavedAddress) {
+    setSelectedId(a.id);
+    setSaveAddress(false);
+    form.reset({
+      email: a.email || prefill.email,
+      phone: a.phone,
+      fullName: a.fullName,
+      line1: a.line1,
+      line2: a.line2,
+      city: a.city,
+      state: a.state,
+      pincode: a.pincode,
+    });
+  }
+
+  function chooseNew() {
+    setSelectedId(null);
+    setSaveAddress(true);
+    form.reset({ email: prefill.email, phone: '', fullName: prefill.name, line1: '', line2: '', city: '', state: '', pincode: '' });
+  }
 
   async function onSubmit(data: FormData) {
     setSubmitting(true);
@@ -66,6 +98,8 @@ export function CheckoutForm({
           ...data,
           paymentMethod: 'PREPAID',
           redeemPoints: usePoints && loyalty ? loyalty.points : 0,
+          addressId: selectedId ?? undefined,
+          saveAddress: selectedId ? false : saveAddress,
         }),
       });
       const json = await res.json();
@@ -103,6 +137,40 @@ export function CheckoutForm({
 
       <section>
         <h2 className="font-serif text-xl text-ink-900">Delivery address</h2>
+
+        {savedAddresses.length > 0 && (
+          <div className="mt-4 space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wider text-ink-500">Saved addresses</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {savedAddresses.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => chooseSaved(a)}
+                  className={`rounded-md border p-3 text-left text-sm transition-colors ${
+                    selectedId === a.id ? 'border-maroon-600 bg-maroon-600/[0.05]' : 'border-ivory-300 hover:border-maroon-400'
+                  }`}
+                >
+                  <div className="font-medium text-ink-900">{a.fullName}</div>
+                  <div className="mt-0.5 text-xs text-ink-600">
+                    {a.line1}{a.line2 ? `, ${a.line2}` : ''}, {a.city}, {a.state} {a.pincode}
+                  </div>
+                  <div className="text-xs text-ink-500">{a.phone}</div>
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={chooseNew}
+                className={`rounded-md border border-dashed p-3 text-left text-sm transition-colors ${
+                  selectedId === null ? 'border-maroon-600 bg-maroon-600/[0.05] text-maroon-600' : 'border-ivory-400 text-ink-700 hover:border-maroon-400'
+                }`}
+              >
+                + Use a new address
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="mt-4 grid gap-4">
           <Field label="Full name" error={err.fullName?.message}>
             <Input {...form.register('fullName')} />
@@ -125,6 +193,18 @@ export function CheckoutForm({
             </Field>
           </div>
         </div>
+
+        {selectedId === null && (
+          <label className="mt-4 flex cursor-pointer items-center gap-2 text-sm text-ink-800">
+            <input
+              type="checkbox"
+              checked={saveAddress}
+              onChange={(e) => setSaveAddress(e.target.checked)}
+              className="h-4 w-4 accent-maroon-600"
+            />
+            Save this address to my account for next time
+          </label>
+        )}
       </section>
 
       {loyalty && loyalty.points > 0 && (

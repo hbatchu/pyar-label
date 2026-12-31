@@ -124,12 +124,15 @@ export const authOptions: NextAuthOptions = {
         if (!ok) return null;
 
         const isEmail = identifier.includes('@');
-        const user = await prisma.user.upsert({
+        // OTP sign-in is for registered customers only — never create an account here.
+        const existing = await prisma.user.findUnique({
           where: isEmail ? { email: identifier } : { phone: identifier },
-          create: isEmail
-            ? { email: identifier, emailVerified: new Date(), role: 'CUSTOMER' }
-            : { phone: identifier, phoneVerified: new Date(), role: 'CUSTOMER' },
-          update: isEmail ? { emailVerified: new Date() } : { phoneVerified: new Date() },
+          select: { id: true },
+        });
+        if (!existing) return null;
+        const user = await prisma.user.update({
+          where: { id: existing.id },
+          data: isEmail ? { emailVerified: new Date() } : { phoneVerified: new Date() },
         });
         return {
           id: user.id,

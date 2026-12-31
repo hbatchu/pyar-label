@@ -104,11 +104,24 @@ const config: Config = {
         'fade-up':    'fade-up 0.6s ease-out',
         'shimmer':    'shimmer 2.5s linear infinite',
         'float':      'float 6s ease-in-out infinite',
+        'cart-pop':   'cart-pop 0.4s cubic-bezier(0.18,0.89,0.32,1.28)',
+        'cart-bump':  'cart-bump 0.55s ease',
       },
       keyframes: {
         'fade-up': {
           '0%':   { opacity: '0', transform: 'translateY(12px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        'cart-pop': {
+          '0%':   { opacity: '0', transform: 'translateY(10px) scale(0.85)' },
+          '60%':  { opacity: '1', transform: 'translateY(0) scale(1.04)' },
+          '100%': { opacity: '1', transform: 'translateY(0) scale(1)' },
+        },
+        'cart-bump': {
+          '0%, 100%': { transform: 'scale(1) rotate(0deg)' },
+          '25%':      { transform: 'scale(1.25) rotate(-8deg)' },
+          '50%':      { transform: 'scale(1.12) rotate(8deg)' },
+          '75%':      { transform: 'scale(1.18) rotate(-4deg)' },
         },
         'shimmer': {
           '0%':   { backgroundPosition: '-200% 0' },

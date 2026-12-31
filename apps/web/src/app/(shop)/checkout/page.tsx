@@ -19,13 +19,42 @@ export const metadata: Metadata = buildMetadata({
 
 export default async function CheckoutPage() {
   const session = await getServerSession(authOptions);
-  const cart = await getCart(session?.user?.id);
+  // Require a signed-in customer before checkout (the cart / buy-now flows open a
+  // login popup; this guards a direct visit to /checkout).
+  if (!session?.user?.id) redirect('/login?callbackUrl=/checkout');
+  const cart = await getCart(session.user.id);
   if (cart.lines.length === 0) redirect('/cart');
 
   const totals = computeTotals(cart);
-  const prefill = session?.user
-    ? { email: session.user.email ?? '', name: session.user.name ?? '' }
-    : { email: '', name: '' };
+  const prefill = { email: session.user.email ?? '', name: session.user.name ?? '' };
+
+  // Saved addresses the shopper can reuse. Dedupe rows that past orders created
+  // for the same physical address so the picker stays tidy.
+  const addressRows = await prisma.address.findMany({
+    where: { userId: session.user.id },
+    orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }],
+    take: 30,
+  });
+  const seen = new Set<string>();
+  const savedAddresses = addressRows
+    .filter((a) => {
+      const key = `${a.fullName}|${a.line1}|${a.line2 ?? ''}|${a.pincode}`.toLowerCase().replace(/\s+/g, '');
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, 6)
+    .map((a) => ({
+      id: a.id,
+      fullName: a.fullName,
+      phone: a.phone,
+      email: a.email ?? '',
+      line1: a.line1,
+      line2: a.line2 ?? '',
+      city: a.city,
+      state: a.state,
+      pincode: a.pincode,
+    }));
 
   // Pyar points the signed-in shopper can spend on this order (flag-gated).
   let loyalty: { points: number; value: number } | undefined;
@@ -48,6 +77,7 @@ export default async function CheckoutPage() {
         <div className="mt-8 grid gap-10 lg:grid-cols-[1.4fr,1fr]">
           <CheckoutForm
             prefill={prefill}
+            savedAddresses={savedAddresses}
             cashfreeMode={process.env.NEXT_PUBLIC_CASHFREE_MODE ?? 'sandbox'}
             loyalty={loyalty}
           />

@@ -19,6 +19,22 @@ export function Header({ cartCount = 0 }: { cartCount?: number }) {
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [compact, setCompact] = useState(false);
+  const [bump, setBump] = useState(false);
+
+  useEffect(() => {
+    // When a product is added to the bag anywhere, pulse the bag icon.
+    let timer: ReturnType<typeof setTimeout>;
+    const onAdded = () => {
+      setBump(true);
+      clearTimeout(timer);
+      timer = setTimeout(() => setBump(false), 600);
+    };
+    window.addEventListener('cart:added', onAdded);
+    return () => {
+      window.removeEventListener('cart:added', onAdded);
+      clearTimeout(timer);
+    };
+  }, []);
 
   useEffect(() => {
     // Separate thresholds stop the header flickering when its own height change moves the page.
@@ -79,7 +95,7 @@ export function Header({ cartCount = 0 }: { cartCount?: number }) {
               <Heart className={ICON} strokeWidth={1.6} />
             </Link>
             <Link href="/cart" aria-label={`Bag, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`} className={ICON_BUTTON}>
-              <ShoppingBag className={ICON} strokeWidth={1.6} />
+              <ShoppingBag className={cn(ICON, bump && 'animate-cart-bump text-maroon-600')} strokeWidth={1.6} />
               {cartCount > 0 && (
                 <span className="absolute right-0 top-0 flex h-6 min-w-6 items-center justify-center rounded-full bg-maroon-600 px-1 text-sm font-semibold text-ivory-100">
                   {cartCount}
