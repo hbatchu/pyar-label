@@ -10,24 +10,45 @@ const schema = z.object({
   rating: z.number().int().min(1).max(5),
   title: z.string().trim().max(80).optional(),
   body: z.string().trim().min(5, 'Tell us a little more').max(1000),
+  authorName: z.string().trim().max(80).optional(),
 });
 
-/** Only customers who bought the product can review it; staff approve before it is public. */
+/**
+ * Anyone can review a product — no sign-in or purchase needed. Signed-in
+ * buyers are marked "verified purchase". Staff still approve every review
+ * before it is public.
+ */
 export async function POST(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return NextResponse.json({ error: 'Sign in to write a review' }, { status: 401 });
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.errors[0].message }, { status: 400 });
-  const { productId, ...review } = parsed.data;
-  const userId = session.user.id;
+  const { productId, authorName, ...review } = parsed.data;
+
+  const product = await prisma.product.findUnique({ where: { id: productId }, select: { id: true } });
+  if (!product) return NextResponse.json({ error: 'Product not found' }, { status: 404 });
+
+  const session = await getServerSession(authOptions);
+  const userId = session?.user?.id;
+
+  if (!userId) {
+    if (!authorName || authorName.length < 2) {
+      return NextResponse.json({ error: 'Please add your name' }, { status: 400 });
+    }
+    await prisma.review.create({
+      data: { ...review, productId, authorName, verified: false, approved: false },
+    });
+    return NextResponse.json({ ok: true });
+  }
 
   const purchase = await prisma.orderLine.findFirst({
     where: { variant: { productId }, order: { userId, status: { in: SOLD_STATUSES } } },
     select: { id: true },
   });
-  if (!purchase) return NextResponse.json({ error: 'You can review this once you have bought it' }, { status: 403 });
-
-  const data = { ...review, authorName: session.user.name ?? 'PYAR customer', verified: true, approved: false };
+  const data = {
+    ...review,
+    authorName: authorName || session.user.name || 'PYAR customer',
+    verified: Boolean(purchase),
+    approved: false,
+  };
   await prisma.review.upsert({
     where: { productId_userId: { productId, userId } },
     create: { ...data, productId, userId },

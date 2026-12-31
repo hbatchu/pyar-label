@@ -13,59 +13,26 @@ import { cardInclude, toCards, type ProductCardData } from '@/lib/catalog';
 import { prisma } from '@/lib/db';
 import { buildMetadata } from '@/lib/seo';
 import { YOUTUBE_URL } from '@/lib/brand';
+import { ensureHomeSectionDefaults, HOME_SLIDE, HOME_CATEGORY } from '@/lib/home-sections';
 
 export const metadata: Metadata = buildMetadata({ title: 'PYAR The Ethnic Label | Kurta Sets, Dresses & Anarkalis for Women' });
 
-// Defaults used only when an admin has not added any home sections yet.
-const DEFAULT_COLLECTIONS = [
-  { title: 'Kurta Sets', href: '/collections/kurta-sets', image: '/images/products/turquoise-zari-1.jpg' },
-  { title: 'Anarkalis', href: '/collections/anarkalis', image: '/images/products/rose-pink-1.jpg' },
-  { title: 'Dresses', href: '/collections/dresses', image: '/images/products/gingham-frock-1.jpg' },
-];
-
-const DEFAULT_SLIDES: CarouselSlide[] = [
-  {
-    title: 'Dresses',
-    subtitle: 'Easy, everyday elegance',
-    cta: 'Shop Dresses',
-    href: '/collections/dresses',
-    image: '/images/products/gingham-frock-1.jpg',
-  },
-  {
-    title: 'Kurta Sets',
-    subtitle: 'Festive & handcrafted',
-    cta: 'Shop Kurta Sets',
-    href: '/collections/kurta-sets',
-    image: '/images/products/turquoise-zari-1.jpg',
-  },
-  {
-    title: 'Anarkalis',
-    subtitle: 'Grace in every flare',
-    cta: 'Shop Anarkalis',
-    href: '/collections/anarkalis',
-    image: '/images/products/rose-pink-1.jpg',
-  },
-];
-
 export default async function HomePage() {
+  await ensureHomeSectionDefaults();
   const heroBanner = await prisma.banner.findFirst({ where: { placement: 'home_hero', active: true } });
   const [slideRows, categoryRows, testimonialRows] = await Promise.all([
-    prisma.banner.findMany({ where: { placement: 'home_slide', active: true }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] }),
-    prisma.banner.findMany({ where: { placement: 'home_category', active: true }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] }),
+    prisma.banner.findMany({ where: { placement: HOME_SLIDE, active: true }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] }),
+    prisma.banner.findMany({ where: { placement: HOME_CATEGORY, active: true }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] }),
     prisma.testimonial.findMany({ where: { active: true }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }], take: 12 }),
   ]);
-  const slides: CarouselSlide[] = slideRows.length
-    ? slideRows.map((b) => ({
-        title: b.title ?? '',
-        subtitle: b.subtitle ?? '',
-        cta: b.cta ?? 'Shop now',
-        href: b.linkUrl ?? '/collections/all',
-        image: b.imageUrl,
-      }))
-    : DEFAULT_SLIDES;
-  const collections = categoryRows.length
-    ? categoryRows.map((b) => ({ title: b.title ?? '', href: b.linkUrl ?? '/collections/all', image: b.imageUrl }))
-    : DEFAULT_COLLECTIONS;
+  const slides: CarouselSlide[] = slideRows.map((b) => ({
+    title: b.title ?? '',
+    subtitle: b.subtitle ?? '',
+    cta: b.cta || 'Shop now',
+    href: b.linkUrl || '/collections/all',
+    image: b.imageUrl,
+  }));
+  const collections = categoryRows.map((b) => ({ title: b.title ?? '', href: b.linkUrl || '/collections/all', image: b.imageUrl }));
   const rows = await prisma.product.findMany({ where: { status: 'ACTIVE' }, include: cardInclude, orderBy: { publishedAt: 'desc' } });
   const products = await toCards(rows);
   const videos = rows
@@ -98,6 +65,7 @@ export default async function HomePage() {
 
       <CollectionCarousel slides={slides} />
 
+      {collections.length > 0 && (
       <section className="container pt-14 text-center md:pt-20">
         <h2 className="font-display text-4xl text-maroon-600 md:text-5xl">Shop by Collection</h2>
         <div className="mt-10 flex flex-wrap items-start justify-center gap-6 md:gap-12">
@@ -111,6 +79,7 @@ export default async function HomePage() {
           ))}
         </div>
       </section>
+      )}
 
       <Shelf title="Best sellers" products={bestSellers} />
       <Shelf title="Trending now" note="The pieces our YouTube viewers watch most." products={trending} />

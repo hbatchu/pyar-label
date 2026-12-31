@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-export function ReviewForm({ productId }: { productId: string }) {
+export function ReviewForm({ productId, signedIn }: { productId: string; signedIn: boolean }) {
   const [rating, setRating] = useState(0);
   const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle');
   const [error, setError] = useState('');
@@ -20,7 +20,13 @@ export function ReviewForm({ productId }: { productId: string }) {
     const res = await fetch('/api/reviews', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ productId, rating, title: form.get('title') || undefined, body: form.get('body') }),
+      body: JSON.stringify({
+        productId,
+        rating,
+        title: form.get('title') || undefined,
+        body: form.get('body'),
+        authorName: form.get('authorName') || undefined,
+      }),
     });
     if (res.ok) return setState('done');
     setError((await res.json()).error ?? 'Your review could not be sent. Try again.');
@@ -37,6 +43,9 @@ export function ReviewForm({ productId }: { productId: string }) {
           </button>
         ))}
       </div>
+      {!signedIn && (
+        <input name="authorName" required minLength={2} maxLength={80} aria-label="Your name" placeholder="Your name" className="w-full border border-ivory-400 bg-white px-4 py-3" />
+      )}
       <input name="title" maxLength={80} aria-label="Review title" placeholder="Title (optional)" className="w-full border border-ivory-400 bg-white px-4 py-3" />
       <textarea name="body" required maxLength={1000} rows={4} aria-label="Your review" placeholder="How is the fit, fabric and colour?" className="w-full border border-ivory-400 bg-white px-4 py-3" />
       {error && <p role="alert" className="text-red-700">{error}</p>}

@@ -1,22 +1,24 @@
+import Image from 'next/image';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
-import { SOLD_STATUSES, visibleReviews } from '@/lib/catalog';
+import { visibleReviews } from '@/lib/catalog';
 import { formatDate } from '@/lib/format';
 import { ReviewForm } from './review-form';
 import { Stars } from './social-proof';
 
-export async function Reviews({ productId }: { productId: string }) {
+export async function Reviews({ productId, productCode }: { productId: string; productCode?: string | null }) {
   const session = await getServerSession(authOptions);
-  const userId = session?.user?.id;
-  const [reviews, purchase] = await Promise.all([
+  const [reviews, feedback] = await Promise.all([
     prisma.review.findMany({ where: { productId, ...visibleReviews }, orderBy: { createdAt: 'desc' } }),
-    userId
-      ? prisma.orderLine.findFirst({
-          where: { variant: { productId }, order: { userId, status: { in: SOLD_STATUSES } } },
-          select: { id: true },
+    // Feedback from the public /feedback page that names this product's dress code.
+    productCode
+      ? prisma.feedback.findMany({
+          where: { hidden: false, dressCodes: { has: productCode.trim().toUpperCase() } },
+          orderBy: { createdAt: 'desc' },
+          take: 30,
         })
-      : null,
+      : Promise.resolve([]),
   ]);
   const average = reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0;
 
@@ -43,7 +45,7 @@ export async function Reviews({ productId }: { productId: string }) {
               </ul>
             </>
           ) : (
-            <p className="text-lg">No reviews yet. Bought this piece? Yours can be the first.</p>
+            <p className="text-lg">No reviews yet. Yours can be the first.</p>
           )}
         </div>
         <div>
@@ -57,11 +59,30 @@ export async function Reviews({ productId }: { productId: string }) {
               </li>
             ))}
           </ul>
-          {purchase ? <div className="mt-8 max-w-lg"><ReviewForm productId={productId} /></div> : (
-            <p className="mt-6 text-ink-700">Reviews can be written by customers who bought this piece, while signed in.</p>
-          )}
+          <div className="mt-8 max-w-lg"><ReviewForm productId={productId} signedIn={Boolean(session?.user?.id)} /></div>
         </div>
       </div>
+
+      {feedback.length > 0 && (
+        <div className="mt-14">
+          <h3 className="font-display text-2xl text-maroon-600 md:text-3xl">Feedback from our store customers</h3>
+          <ul className="mt-6 grid gap-6 sm:grid-cols-2">
+            {feedback.map((f) => (
+              <li key={f.id} className="flex flex-col border border-ivory-300 bg-ivory-50 p-5">
+                {f.photoUrl && (
+                  <div className="relative mb-4 aspect-[4/3] w-full overflow-hidden rounded-md bg-ivory-200">
+                    <Image src={f.photoUrl} alt="" fill sizes="(min-width:640px) 40vw, 100vw" className="object-cover" />
+                  </div>
+                )}
+                <p className="flex-1 whitespace-pre-line text-ink-800">{f.body}</p>
+                <p className="mt-3 text-sm text-ink-700">
+                  {f.name || 'Store customer'}, {formatDate(f.createdAt)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

@@ -51,14 +51,8 @@ function TestimonialForm({ t }: { t?: Row }) {
         <Button type="submit" variant="primary" size="sm">{t ? 'Save changes' : 'Add testimonial'}</Button>
         {t && (
           <>
-            <form action={toggleTestimonial}>
-              <input type="hidden" name="id" value={t.id} />
-              <Button type="submit" variant="ghost" size="sm">{t.active ? 'Disable' : 'Enable'}</Button>
-            </form>
-            <form action={deleteTestimonial}>
-              <input type="hidden" name="id" value={t.id} />
-              <Button type="submit" variant="ghost" size="sm" className="text-red-600">Delete</Button>
-            </form>
+            <Button type="submit" formNoValidate formAction={toggleTestimonial} variant="ghost" size="sm">{t.active ? 'Disable' : 'Enable'}</Button>
+            <Button type="submit" formNoValidate formAction={deleteTestimonial} variant="ghost" size="sm" className="text-red-600">Delete</Button>
           </>
         )}
       </div>

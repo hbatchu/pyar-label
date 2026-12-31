@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { HeroEditor, type HeroBannerInit } from '@/components/admin/hero-editor';
 import { ImageField } from '@/components/admin/image-field';
 import { saveHomeCard, deleteHomeCard } from '../actions';
+import { ensureHomeSectionDefaults } from '@/lib/home-sections';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,10 +17,12 @@ function HomeCardForm({
   placement,
   card,
   withText,
+  nextSort = 0,
 }: {
   placement: 'home_category' | 'home_slide';
   card?: BannerRow;
   withText?: boolean;
+  nextSort?: number;
 }) {
   return (
     <form action={saveHomeCard} className="border border-ivory-300 bg-ivory-50 p-5">
@@ -48,7 +51,7 @@ function HomeCardForm({
         )}
         <label className={labelCls}>
           Sort order
-          <input name="sortOrder" type="number" min={0} max={9999} defaultValue={card?.sortOrder ?? 0} className={field} />
+          <input name="sortOrder" type="number" min={0} max={9999} defaultValue={card?.sortOrder ?? nextSort} className={field} />
         </label>
         <div className="sm:col-span-2">
           <span className={labelCls}>Image *</span>
@@ -62,23 +65,19 @@ function HomeCardForm({
         Show on the home page
       </label>
       <div className="mt-4 flex gap-3">
-        <Button type="submit" variant="primary" size="sm">{card ? 'Save changes' : 'Add'}</Button>
-        {card && <DeleteBtn id={card.id} />}
+        <Button type="submit" variant="primary" size="sm">{card ? 'Save changes' : placement === 'home_slide' ? 'Add slide' : 'Add collection'}</Button>
+        {card && (
+          <Button type="submit" formNoValidate formAction={deleteHomeCard} variant="ghost" size="sm" className="text-red-600">
+            Delete
+          </Button>
+        )}
       </div>
     </form>
   );
 }
 
-function DeleteBtn({ id }: { id: string }) {
-  return (
-    <form action={deleteHomeCard}>
-      <input type="hidden" name="id" value={id} />
-      <Button type="submit" variant="ghost" size="sm" className="text-red-600">Delete</Button>
-    </form>
-  );
-}
-
 export default async function AdminHomepageBannerPage() {
+  await ensureHomeSectionDefaults();
   const [banner, slides, categories] = await Promise.all([
     prisma.banner.findFirst({ where: { placement: 'home_hero' } }),
     prisma.banner.findMany({ where: { placement: 'home_slide' }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] }),
@@ -116,38 +115,51 @@ export default async function AdminHomepageBannerPage() {
         <div>
           <h2 className="font-display text-2xl text-maroon-600">Carousel slides</h2>
           <p className="mt-1 text-sm text-ink-600">
-            The sliding banners above &ldquo;Shop by Collection&rdquo;. Add as many as you like; they rotate
-            automatically. Lower sort numbers appear first. If none are set, the default slides are shown.
+            The sliding banners above &ldquo;Shop by Collection&rdquo;. Edit any existing slide (change its photo,
+            text or link and save), or add a new one below. They rotate automatically; lower sort numbers appear first.
+            Untick &ldquo;Show on the home page&rdquo; to hide a slide without deleting it.
           </p>
         </div>
-        <HomeCardForm placement="home_slide" withText />
         {slides.length > 0 && (
           <div className="space-y-4">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-500">Existing slides</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-500">Current slides ({slides.length})</h3>
             {slides.map((s) => (
-              <HomeCardForm key={s.id} placement="home_slide" card={s} withText />
+              <div key={s.id}>
+                <p className="mb-1 text-xs uppercase tracking-wider text-ink-500">{s.active ? '● Showing' : 'Hidden'}</p>
+                <HomeCardForm placement="home_slide" card={s} withText />
+              </div>
             ))}
           </div>
         )}
+        <div className="space-y-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-500">Add a new slide</h3>
+          <HomeCardForm placement="home_slide" withText nextSort={slides.reduce((m, s) => Math.max(m, s.sortOrder), -1) + 1} />
+        </div>
       </section>
 
       <section className="space-y-6">
         <div>
           <h2 className="font-display text-2xl text-maroon-600">Shop by Collection</h2>
           <p className="mt-1 text-sm text-ink-600">
-            The round category tiles lower on the home page. Add, edit, reorder or remove them. If none are
-            set, the default tiles are shown.
+            The round collection tiles lower on the home page. Edit any existing tile, or add a new one below.
+            Lower sort numbers appear first. Untick &ldquo;Show on the home page&rdquo; to hide a tile without deleting it.
           </p>
         </div>
-        <HomeCardForm placement="home_category" />
         {categories.length > 0 && (
           <div className="space-y-4">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-500">Existing categories</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-500">Current collections ({categories.length})</h3>
             {categories.map((c) => (
-              <HomeCardForm key={c.id} placement="home_category" card={c} />
+              <div key={c.id}>
+                <p className="mb-1 text-xs uppercase tracking-wider text-ink-500">{c.active ? '● Showing' : 'Hidden'}</p>
+                <HomeCardForm placement="home_category" card={c} />
+              </div>
             ))}
           </div>
         )}
+        <div className="space-y-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-500">Add a new collection</h3>
+          <HomeCardForm placement="home_category" nextSort={categories.reduce((m, c) => Math.max(m, c.sortOrder), -1) + 1} />
+        </div>
       </section>
     </div>
   );

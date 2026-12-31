@@ -54,28 +54,11 @@ function BannerForm({ banner }: { banner?: Awaited<ReturnType<typeof prisma.bann
         <Button type="submit" variant="primary" size="sm">{banner ? 'Save changes' : 'Create banner'}</Button>
         {banner && (
           <>
-            <ToggleBtn id={banner.id} active={banner.active} />
-            <DeleteBtn id={banner.id} />
+            <Button type="submit" formNoValidate formAction={toggleBanner} variant="ghost" size="sm">{banner.active ? 'Disable' : 'Enable'}</Button>
+            <Button type="submit" formNoValidate formAction={deleteBanner} variant="ghost" size="sm" className="text-red-600">Delete</Button>
           </>
         )}
       </div>
-    </form>
-  );
-}
-
-function ToggleBtn({ id, active }: { id: string; active: boolean }) {
-  return (
-    <form action={toggleBanner}>
-      <input type="hidden" name="id" value={id} />
-      <Button type="submit" variant="ghost" size="sm">{active ? 'Disable' : 'Enable'}</Button>
-    </form>
-  );
-}
-function DeleteBtn({ id }: { id: string }) {
-  return (
-    <form action={deleteBanner}>
-      <input type="hidden" name="id" value={id} />
-      <Button type="submit" variant="ghost" size="sm" className="text-red-600">Delete</Button>
     </form>
   );
 }

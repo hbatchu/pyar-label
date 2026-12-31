@@ -249,7 +249,7 @@ export default async function ProductPage({ params }: { params: { slug: string }
           </div>
         </div>
 
-        <Reviews productId={product.id} />
+        <Reviews productId={product.id} productCode={product.code} />
 
         {related.length > 0 && (
           <section className="mt-24">

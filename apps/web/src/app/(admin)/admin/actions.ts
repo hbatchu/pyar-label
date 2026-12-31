@@ -606,7 +606,12 @@ const homeCardSchema = z.object({
   subtitle: z.string().trim().max(160).optional(),
   cta: z.string().trim().max(60).optional(),
   linkUrl: z.string().trim().min(1).max(300),
-  imageUrl: z.string().trim().url('Upload or paste an image first').max(1000),
+  // A full URL (uploaded to S3) or a site path like /images/… (the original photos).
+  imageUrl: z
+    .string()
+    .trim()
+    .max(1000)
+    .refine((v) => /^https?:\/\//i.test(v) || /^\/[^/]/.test(v), 'Upload or paste an image first'),
   sortOrder: z.coerce.number().int().min(0).max(9999).default(0),
 });
 
@@ -697,6 +702,7 @@ export async function toggleFeedbackHidden(form: FormData) {
   const id = z.string().cuid().parse(form.get('id'));
   const f = await prisma.feedback.findUniqueOrThrow({ where: { id }, select: { hidden: true } });
   await prisma.feedback.update({ where: { id }, data: { hidden: !f.hidden } });
+  revalidatePath('/', 'layout'); // product pages show matching feedback
   revalidatePath('/feedback');
   revalidatePath('/admin/feedback');
 }
@@ -704,6 +710,7 @@ export async function toggleFeedbackHidden(form: FormData) {
 export async function deleteFeedback(form: FormData) {
   await requireStaff();
   await prisma.feedback.delete({ where: { id: z.string().cuid().parse(form.get('id')) } });
+  revalidatePath('/', 'layout'); // product pages show matching feedback
   revalidatePath('/feedback');
   revalidatePath('/admin/feedback');
 }

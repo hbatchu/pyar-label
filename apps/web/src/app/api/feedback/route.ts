@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/db';
 import { buildMediaKey, putObject } from '@/lib/s3';
 
@@ -67,6 +68,7 @@ export async function POST(req: Request) {
   await prisma.feedback.create({
     data: { name: name || null, dressCodes, body, photoUrl },
   });
+  revalidatePath('/', 'layout'); // product pages for these dress codes
 
   return NextResponse.json({ ok: true });
 }
