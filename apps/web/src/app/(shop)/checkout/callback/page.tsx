@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db';
 import { fetchCashfreeOrder, mapCashfreeStatus } from '@/lib/cashfree';
 import { Button } from '@/components/ui/button';
 import { buildMetadata } from '@/lib/seo';
+import { UnboxingNotice } from '@/components/shop/unboxing-notice';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = buildMetadata({
@@ -42,6 +43,9 @@ export default async function CallbackPage({ searchParams }: { searchParams: { o
           <p className="mt-3 text-ink-700">
             Your order <strong>{orderNumber}</strong> is confirmed. We just sent the details to your inbox.
           </p>
+          <div className="mx-auto mt-8 max-w-xl text-left">
+            <UnboxingNotice />
+          </div>
           <div className="mt-8 flex justify-center gap-3">
             <Link href={`/account/orders/${orderNumber}`}><Button variant="primary">View order</Button></Link>
             <Link href="/collections/new-arrivals"><Button variant="secondary">Keep shopping</Button></Link>

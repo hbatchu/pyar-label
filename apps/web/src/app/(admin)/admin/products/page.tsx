@@ -84,6 +84,9 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
                       <span className={stock <= 2 ? 'font-semibold text-red-600' : 'text-ink-800'}>{stock}</span> ·{' '}
                       {p.variants.length} size{p.variants.length === 1 ? '' : 's'}
                     </div>
+                    <Link href={`/admin/products/${p.id}`} className="mt-1 inline-block text-xs font-medium text-maroon-600 hover:underline">
+                      Edit description &amp; sizes →
+                    </Link>
                   </div>
                 </div>
 

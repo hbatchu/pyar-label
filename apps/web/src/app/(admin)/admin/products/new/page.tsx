@@ -3,6 +3,7 @@ import { createProduct } from '../../actions';
 import { Button } from '@/components/ui/button';
 import { DRESS_TYPES } from '@/lib/brand';
 import { ProductImageUploader } from '@/components/admin/product-image-uploader';
+import { SizeStockEditor } from '@/components/admin/size-stock-editor';
 
 export const dynamic = 'force-dynamic';
 
@@ -77,16 +78,12 @@ export default function NewProductPage() {
             <input name="workType" maxLength={120} placeholder="Embroidered yoke and cuffs" className={field} />
           </label>
 
-          <label className={labelCls}>
-            Sizes
-            <input name="sizes" placeholder="M, L, XL, XXL" className={field} />
-            <span className="mt-1 block text-xs text-ink-500">Comma-separated. Leave blank for M, L, XL, XXL.</span>
-          </label>
-
-          <label className={labelCls}>
-            Stock per size *
-            <input name="stock" type="number" min="0" step="1" required defaultValue={6} className={field} />
-          </label>
+          <div className="sm:col-span-2">
+            <span className={labelCls}>Sizes &amp; stock *</span>
+            <div className="mt-2">
+              <SizeStockEditor />
+            </div>
+          </div>
 
           <div className="sm:col-span-2">
             <span className={labelCls}>Images</span>

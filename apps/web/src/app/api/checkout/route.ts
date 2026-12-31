@@ -133,6 +133,21 @@ export async function POST(req: Request) {
     return created;
   });
 
+  // Backfill the profile name for signed-in customers who never set one
+  // (e.g. phone-OTP sign-ups), so they're identifiable in the admin Customers
+  // list going forward. Only writes when name is currently blank.
+  if (session?.user?.id) {
+    const parts = data.fullName.trim().split(/\s+/);
+    await prisma.user.updateMany({
+      where: { id: session.user.id, OR: [{ name: null }, { name: '' }] },
+      data: {
+        name: data.fullName.trim(),
+        firstName: parts[0] || null,
+        lastName: parts.slice(1).join(' ') || null,
+      },
+    });
+  }
+
   // Dispatch to Cashfree (prepaid only)
   const cf = await createCashfreeOrder({
     orderId: order.orderNumber,

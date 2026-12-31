@@ -46,6 +46,7 @@ const CAROUSEL_SLIDES: CarouselSlide[] = [
 ];
 
 export default async function HomePage() {
+  const heroBanner = await prisma.banner.findFirst({ where: { placement: 'home_hero', active: true } });
   const rows = await prisma.product.findMany({ where: { status: 'ACTIVE' }, include: cardInclude, orderBy: { publishedAt: 'desc' } });
   const products = await toCards(rows);
   const videos = rows
@@ -60,7 +61,21 @@ export default async function HomePage() {
 
   return (
     <>
-      <Hero />
+      <Hero
+        banner={
+          heroBanner
+            ? {
+                imageUrl: heroBanner.imageUrl,
+                subtitle: heroBanner.subtitle,
+                cta: heroBanner.cta,
+                linkUrl: heroBanner.linkUrl,
+                focalX: heroBanner.focalX,
+                focalY: heroBanner.focalY,
+                scale: heroBanner.scale,
+              }
+            : null
+        }
+      />
 
       <CollectionCarousel slides={CAROUSEL_SLIDES} />
 

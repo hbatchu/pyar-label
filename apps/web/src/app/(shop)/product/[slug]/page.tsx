@@ -173,14 +173,18 @@ export default async function ProductPage({ params }: { params: { slug: string }
             <div className="my-6 border-t border-ivory-300" />
 
             <AddToCart
-              variants={product.variants.map((v) => ({
-                id: v.id,
-                title: v.title,
-                color: v.color,
-                size: v.size,
-                price: Number(v.price),
-                inStock: v.inventoryItems.some((ii) => ii.quantity - ii.reserved > 0),
-              }))}
+              variants={product.variants.map((v) => {
+                const available = v.inventoryItems.reduce((s, ii) => s + Math.max(0, ii.quantity - ii.reserved), 0);
+                return {
+                  id: v.id,
+                  title: v.title,
+                  color: v.color,
+                  size: v.size,
+                  price: Number(v.price),
+                  available,
+                  inStock: available > 0,
+                };
+              })}
             />
 
             {/* Spec table */}

@@ -3,11 +3,39 @@ import { formatDate, formatInr } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
+/**
+ * Best display name for a customer. Many customers sign in by phone OTP and
+ * never set a profile name, so User.name is null for them — they used to show
+ * as "—". Fall back to the profile first/last name, then the name on their most
+ * recent order's shipping address, then the email/phone, so every real customer
+ * is identifiable.
+ */
+function displayName(u: {
+  name: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  email: string | null;
+  phone: string | null;
+  orders: { shippingAddress: { fullName: string } | null }[];
+}): string {
+  if (u.name?.trim()) return u.name.trim();
+  const full = [u.firstName, u.lastName].filter(Boolean).join(' ').trim();
+  if (full) return full;
+  const fromOrder = u.orders.find((o) => o.shippingAddress?.fullName?.trim())?.shippingAddress?.fullName?.trim();
+  if (fromOrder) return fromOrder;
+  if (u.email) return u.email.split('@')[0];
+  if (u.phone) return u.phone;
+  return '—';
+}
+
 export default async function AdminCustomersPage() {
   const users = await prisma.user.findMany({
     where: { role: 'CUSTOMER' },
     include: {
-      orders: { select: { grandTotal: true, placedAt: true } },
+      orders: {
+        select: { grandTotal: true, placedAt: true, shippingAddress: { select: { fullName: true } } },
+        orderBy: { placedAt: 'desc' },
+      },
     },
     orderBy: { createdAt: 'desc' },
     take: 100,
@@ -32,9 +60,9 @@ export default async function AdminCustomersPage() {
               const ltv = u.orders.reduce((s, o) => s + Number(o.grandTotal), 0);
               return (
                 <tr key={u.id} className="hover:bg-ivory-100">
-                  <td className="px-4 py-3">{u.name ?? '—'}</td>
+                  <td className="px-4 py-3">{displayName(u)}</td>
                   <td className="px-4 py-3 text-xs">
-                    <div>{u.email}</div>
+                    <div>{u.email ?? '—'}</div>
                     {u.phone && <div className="text-ink-500">{u.phone}</div>}
                   </td>
                   <td className="px-4 py-3 text-xs text-ink-500">{formatDate(u.createdAt)}</td>

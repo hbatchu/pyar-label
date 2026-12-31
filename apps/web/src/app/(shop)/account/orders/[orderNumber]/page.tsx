@@ -5,6 +5,7 @@ import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { formatInr, formatDateTime } from '@/lib/format';
 import { buildMetadata } from '@/lib/seo';
+import { UnboxingNotice } from '@/components/shop/unboxing-notice';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = buildMetadata({ title: 'Order', noIndex: true });
@@ -40,6 +41,10 @@ export default async function OrderDetailPage({ params }: { params: { orderNumbe
           <div className="text-2xl font-semibold text-maroon-600">{formatInr(Number(order.grandTotal))}</div>
           <div className="text-xs uppercase tracking-wider text-ink-700">{order.status}</div>
         </div>
+      </div>
+
+      <div className="mt-8">
+        <UnboxingNotice />
       </div>
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[1.4fr,1fr]">

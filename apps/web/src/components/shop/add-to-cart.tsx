@@ -11,8 +11,11 @@ interface Variant {
   color?: string | null;
   size?: string | null;
   price: number;
+  available: number;
   inStock: boolean;
 }
+
+const LOW_STOCK_THRESHOLD = 5;
 
 export function AddToCart({ variants }: { variants: Variant[] }) {
   const router = useRouter();
@@ -24,6 +27,8 @@ export function AddToCart({ variants }: { variants: Variant[] }) {
   const [msg, setMsg] = useState<string | null>(null);
 
   const chosen = useMemo(() => variants.find((v) => v.id === selected), [variants, selected]);
+  const maxQty = Math.min(10, Math.max(1, chosen?.available ?? 1));
+  const safeQty = Math.min(qty, maxQty);
   const sizes = useMemo(() => Array.from(new Set(variants.map((v) => v.size).filter(Boolean))), [variants]);
   const colors = useMemo(
     () => Array.from(new Map(variants.filter((v) => v.color).map((v) => [v.color, v])).values()),
@@ -38,7 +43,7 @@ export function AddToCart({ variants }: { variants: Variant[] }) {
       const res = await fetch('/api/cart', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ variantId: chosen.id, quantity: qty }),
+        body: JSON.stringify({ variantId: chosen.id, quantity: safeQty }),
       });
       if (!res.ok) throw new Error((await res.json()).error ?? 'Could not add to bag');
       if (buyNow) router.push('/checkout');
@@ -92,17 +97,27 @@ export function AddToCart({ variants }: { variants: Variant[] }) {
                   key={s}
                   disabled={disabled}
                   onClick={() => match && setSelected(match.id)}
-                  className={`h-11 min-w-[48px] px-4 text-sm transition-all ${
+                  className={`flex h-12 min-w-[52px] flex-col items-center justify-center px-4 leading-tight transition-all ${
                     chosen?.id === match?.id
                       ? 'border-2 border-maroon-600 bg-maroon-600 text-ivory-100'
                       : 'border border-ivory-300 text-ink-800 hover:border-maroon-600'
                   } ${disabled ? 'line-through opacity-50 hover:border-ivory-300' : ''}`}
                 >
-                  {s}
+                  <span className="text-sm">{s}</span>
+                  <span className={`text-[10px] ${chosen?.id === match?.id ? 'text-ivory-200' : 'text-ink-500'}`}>
+                    {!match || match.available === 0 ? 'sold out' : `${match.available} left`}
+                  </span>
                 </button>
               );
             })}
           </div>
+          {chosen && chosen.available > 0 && (
+            <p className={`mt-2 text-sm ${chosen.available <= LOW_STOCK_THRESHOLD ? 'font-medium text-maroon-600' : 'text-ink-600'}`}>
+              {chosen.available <= LOW_STOCK_THRESHOLD
+                ? `Hurry — only ${chosen.available} left in ${chosen.size ?? 'this size'}`
+                : `${chosen.available} in stock`}
+            </p>
+          )}
         </div>
       )}
 
@@ -110,14 +125,14 @@ export function AddToCart({ variants }: { variants: Variant[] }) {
         <span className="mb-2 block text-xs font-semibold uppercase tracking-wider text-ink-800">Quantity</span>
         <div className="inline-flex items-center border border-ivory-300">
           <button className="h-11 w-11 text-lg hover:bg-ivory-200" aria-label="Decrease quantity" onClick={() => setQty((q) => Math.max(1, q - 1))}>−</button>
-          <span className="w-12 text-center text-sm">{qty}</span>
-          <button className="h-11 w-11 text-lg hover:bg-ivory-200" aria-label="Increase quantity" onClick={() => setQty((q) => Math.min(10, q + 1))}>+</button>
+          <span className="w-12 text-center text-sm">{safeQty}</span>
+          <button className="h-11 w-11 text-lg hover:bg-ivory-200 disabled:opacity-40" aria-label="Increase quantity" disabled={safeQty >= maxQty} onClick={() => setQty(() => Math.min(maxQty, safeQty + 1))}>+</button>
         </div>
       </div>
 
       <div className="flex flex-col gap-3 pt-2 sm:flex-row">
         <Button size="lg" variant="secondary" disabled={!chosen?.inStock || busy} onClick={() => addToCart({})} className="flex-1">
-          {chosen?.inStock ? (busy ? 'Adding…' : `Add to bag — ${formatInr(chosen.price * qty)}`) : 'Sold Out'}
+          {chosen?.inStock ? (busy ? 'Adding…' : `Add to bag — ${formatInr(chosen.price * safeQty)}`) : 'Sold Out'}
         </Button>
         <Button size="lg" variant="primary" disabled={!chosen?.inStock || busy} onClick={() => addToCart({ buyNow: true })} className="flex-1">
           Buy it now
@@ -135,7 +150,7 @@ export function AddToCart({ variants }: { variants: Variant[] }) {
         disabled={!chosen?.inStock || busy}
         className="flex h-12 w-full items-center justify-center bg-maroon-600 text-sm font-medium uppercase tracking-wide text-ivory-100 transition-colors hover:bg-maroon-700 disabled:opacity-50"
       >
-        {chosen?.inStock ? (busy ? 'Adding…' : `Add to bag — ${formatInr((chosen?.price ?? 0) * qty)}`) : 'Sold out'}
+        {chosen?.inStock ? (busy ? 'Adding…' : `Add to bag — ${formatInr((chosen?.price ?? 0) * safeQty)}`) : 'Sold out'}
       </button>
     </div>
     </>

@@ -9,6 +9,7 @@ import {
   Megaphone,
   Newspaper,
   ToggleLeft,
+  Image as ImageIcon,
 } from 'lucide-react';
 
 /**
@@ -23,6 +24,7 @@ export const ADMIN_NAV = [
   { href: '/admin/products', label: 'Products', icon: Package },
   { href: '/admin/inventory', label: 'Inventory', icon: Boxes },
   { href: '/admin/coupons', label: 'Coupons', icon: Ticket },
+  { href: '/admin/homepage', label: 'Home Banner', icon: ImageIcon },
   { href: '/admin/banners', label: 'Sale Banner', icon: Megaphone },
   { href: '/admin/blog', label: 'Journal', icon: Newspaper },
   { href: '/admin/reviews', label: 'Reviews', icon: Star },

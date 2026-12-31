@@ -808,7 +808,7 @@ model Post {
 
 model Banner {
   id        String   @id @default(cuid())
-  placement String   // "home_hero", "collection_header"
+  placement String   // "home_hero", "promo_bar", "collection_header"
   title     String?
   subtitle  String?
   imageUrl  String
@@ -819,6 +819,12 @@ model Banner {
   active    Boolean  @default(true)
   startsAt  DateTime?
   endsAt    DateTime?
+
+  // Framing for image banners (e.g. home_hero). The admin drags to reposition
+  // (focalX / focalY, 0–100 % of the frame) and zooms to refit (scale, ≥ 1).
+  focalX    Float    @default(50)
+  focalY    Float    @default(50)
+  scale     Float    @default(1)
 }
 
 model Newsletter {

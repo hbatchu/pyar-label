@@ -58,6 +58,111 @@ export async function updateProduct(form: FormData) {
 }
 
 // =============================================================
+// EDIT PRODUCT DETAILS (description, text fields, price, status) — edit page
+// =============================================================
+const editProductSchema = z.object({
+  id: z.string().cuid(),
+  title: z.string().trim().min(2).max(160),
+  subtitle: z.string().trim().max(160).optional(),
+  description: z.string().trim().min(5).max(5000),
+  careInstructions: z.string().trim().max(5000).optional(),
+  fabric: z.string().trim().max(120).optional(),
+  workType: z.string().trim().max(120).optional(),
+  price: z.coerce.number().int().positive().max(1_000_000),
+  compareAtPrice: z.coerce.number().int().min(0).max(1_000_000).optional(),
+  status: z.enum(['ACTIVE', 'DRAFT', 'ARCHIVED']),
+});
+
+export async function updateProductDetails(form: FormData) {
+  await requireStaff();
+  const data = editProductSchema.parse({
+    ...Object.fromEntries(form),
+    featured: undefined,
+  });
+  const featured = form.get('featured') === 'on';
+  const current = await prisma.product.findUniqueOrThrow({
+    where: { id: data.id },
+    select: { basePrice: true, publishedAt: true },
+  });
+  const oldPrice = Number(current.basePrice);
+
+  await prisma.$transaction([
+    prisma.product.update({
+      where: { id: data.id },
+      data: {
+        title: data.title,
+        subtitle: data.subtitle || null,
+        description: data.description,
+        careInstructions: data.careInstructions || null,
+        fabric: data.fabric || null,
+        workType: data.workType || null,
+        basePrice: data.price,
+        compareAtPrice: data.compareAtPrice && data.compareAtPrice > 0 ? data.compareAtPrice : null,
+        status: data.status,
+        featured,
+        publishedAt: current.publishedAt ?? (data.status === 'ACTIVE' ? new Date() : null),
+      },
+    }),
+    // Sizes priced the same as the product follow a price change; custom-priced sizes keep theirs.
+    prisma.productVariant.updateMany({ where: { productId: data.id, price: current.basePrice }, data: { price: data.price } }),
+  ]);
+
+  reindexProductSafe(data.id);
+  revalidatePath('/', 'layout');
+  revalidatePath('/admin/products');
+  if (data.price < oldPrice && data.status === 'ACTIVE') {
+    await notifyPriceDrop(data.id, oldPrice, data.price);
+  }
+}
+
+// =============================================================
+// ADD A SIZE to an existing product (new variant + its own inventory)
+// =============================================================
+const addSizeSchema = z.object({
+  productId: z.string().cuid(),
+  size: z.string().trim().min(1).max(30),
+  quantity: z.coerce.number().int().min(0).max(100_000),
+});
+
+export async function addProductSize(form: FormData) {
+  await requireStaff();
+  const { productId, size, quantity } = addSizeSchema.parse(Object.fromEntries(form));
+  const product = await prisma.product.findUniqueOrThrow({
+    where: { id: productId },
+    select: { slug: true, basePrice: true, compareAtPrice: true, variants: { select: { size: true, position: true, color: true } } },
+  });
+  // Don't duplicate an existing size.
+  if (product.variants.some((v) => (v.size ?? '').toLowerCase() === size.toLowerCase())) {
+    throw new Error(`Size "${size}" already exists`);
+  }
+  const location =
+    (await prisma.location.findFirst({ select: { id: true } })) ??
+    (await prisma.location.create({ data: { code: 'MAIN', name: 'PYAR stock room' }, select: { id: true } }));
+
+  const skuBase = product.slug.toUpperCase().replace(/[^A-Z0-9]+/g, '-').slice(0, 24);
+  const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+  const position = product.variants.reduce((m, v) => Math.max(m, v.position), -1) + 1;
+
+  await prisma.productVariant.create({
+    data: {
+      productId,
+      sku: `PYAR-${skuBase}-${size.toUpperCase().replace(/[^A-Z0-9]+/g, '')}-${rand}`,
+      title: size,
+      size,
+      color: product.variants[0]?.color ?? null,
+      price: product.basePrice,
+      compareAtPrice: product.compareAtPrice,
+      position,
+      inventoryItems: { create: { locationId: location.id, quantity } },
+    },
+  });
+
+  reindexProductSafe(productId);
+  revalidatePath('/', 'layout');
+  revalidatePath('/admin/products');
+}
+
+// =============================================================
 // RESTOCK — set a variant's on-hand quantity; alert wishlisters on 0 → in-stock
 // =============================================================
 const restockSchema = z.object({
@@ -133,6 +238,29 @@ export async function attachProductImages(productId: string, urls: string[]) {
 // =============================================================
 const STD_SIZES = ['M', 'L', 'XL', 'XXL'];
 
+/** Parse the per-size editor's JSON into clean, de-duplicated {size, quantity} rows. */
+function parseSizeStock(raw?: string): { size: string; quantity: number }[] {
+  if (!raw) return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(parsed)) return [];
+  const seen = new Set<string>();
+  const out: { size: string; quantity: number }[] = [];
+  for (const row of parsed) {
+    const size = String((row as { size?: unknown })?.size ?? '').trim();
+    const qty = Math.trunc(Number((row as { quantity?: unknown })?.quantity ?? 0));
+    const key = size.toLowerCase();
+    if (!size || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ size, quantity: Math.min(100_000, Math.max(0, Number.isFinite(qty) ? qty : 0)) });
+  }
+  return out;
+}
+
 const createProductSchema = z.object({
   title: z.string().trim().min(2).max(160),
   slug: z.string().trim().max(160).optional(),
@@ -145,7 +273,9 @@ const createProductSchema = z.object({
   workType: z.string().trim().max(120).optional(),
   color: z.string().trim().max(60).optional(),
   sizes: z.string().trim().max(200).optional(),
-  stock: z.coerce.number().int().min(0).max(100_000),
+  stock: z.coerce.number().int().min(0).max(100_000).optional(),
+  // JSON from the per-size editor: [{ size, quantity }, …]
+  sizeStock: z.string().trim().max(4000).optional(),
   images: z.string().trim().max(4000).optional(),
   status: z.enum(['ACTIVE', 'DRAFT', 'ARCHIVED']),
   featured: z.coerce.boolean().optional(),
@@ -165,8 +295,14 @@ export async function createProduct(form: FormData) {
     slug = `${base}-${i}`;
   }
 
-  const sizes = (data.sizes ? data.sizes.split(/[,\n]/).map((s) => s.trim()).filter(Boolean) : STD_SIZES);
-  const finalSizes = sizes.length ? sizes : STD_SIZES;
+  // Per-size stock from the editor; fall back to the legacy sizes + flat stock.
+  const sizeStock = parseSizeStock(data.sizeStock);
+  const perSize: { size: string; quantity: number }[] =
+    sizeStock.length > 0
+      ? sizeStock
+      : (data.sizes ? data.sizes.split(/[,\n]/).map((s) => s.trim()).filter(Boolean) : STD_SIZES)
+          .map((size) => ({ size, quantity: data.stock ?? 0 }));
+  const finalSizes = perSize.length ? perSize : STD_SIZES.map((size) => ({ size, quantity: data.stock ?? 0 }));
   const imageUrls = (data.images ?? '')
     .split(/[\n,]/)
     .map((u) => u.trim())
@@ -214,7 +350,7 @@ export async function createProduct(form: FormData) {
       ...(category ? { categories: { create: [{ categoryId: category.id }] } } : {}),
       collections: { create: collections.map((c) => ({ collectionId: c.id })) },
       variants: {
-        create: finalSizes.map((size, i) => ({
+        create: finalSizes.map(({ size, quantity }, i) => ({
           sku: `PYAR-${skuBase}-${size.toUpperCase().replace(/[^A-Z0-9]+/g, '')}-${rand}`,
           title: size,
           size,
@@ -222,7 +358,7 @@ export async function createProduct(form: FormData) {
           price: data.price,
           compareAtPrice: data.compareAtPrice && data.compareAtPrice > 0 ? data.compareAtPrice : null,
           position: i,
-          inventoryItems: { create: { locationId: location.id, quantity: data.stock } },
+          inventoryItems: { create: { locationId: location.id, quantity } },
         })),
       },
     },
@@ -326,6 +462,47 @@ export async function deleteBanner(form: FormData) {
   await requireStaff();
   await prisma.banner.delete({ where: { id: z.string().cuid().parse(form.get('id')) } });
   revalidatePath('/', 'layout');
+}
+
+// =============================================================
+// HOME HERO BANNER (main homepage banner — image + framing + text)
+// =============================================================
+const HERO_PLACEMENT = 'home_hero';
+
+const heroSchema = z.object({
+  imageUrl: z.string().trim().url('Upload or paste a banner image first').max(1000),
+  mobileUrl: z.string().trim().max(1000).optional(),
+  title: z.string().trim().max(120).optional(),
+  subtitle: z.string().trim().max(200).optional(),
+  cta: z.string().trim().max(60).optional(),
+  linkUrl: z.string().trim().max(300).optional(),
+  // Framing: focal point (0–100 %) + zoom (1–4×). Clamped server-side.
+  focalX: z.coerce.number().min(0).max(100).default(50),
+  focalY: z.coerce.number().min(0).max(100).default(50),
+  scale: z.coerce.number().min(1).max(4).default(1),
+});
+
+export async function saveHeroBanner(form: FormData) {
+  await requireStaff();
+  const data = heroSchema.parse(Object.fromEntries(form));
+  const payload = {
+    placement: HERO_PLACEMENT,
+    imageUrl: data.imageUrl,
+    mobileUrl: data.mobileUrl || null,
+    title: data.title || null,
+    subtitle: data.subtitle || null,
+    cta: data.cta || null,
+    linkUrl: data.linkUrl || null,
+    focalX: data.focalX,
+    focalY: data.focalY,
+    scale: data.scale,
+    active: form.get('active') === 'on',
+  };
+  const existing = await prisma.banner.findFirst({ where: { placement: HERO_PLACEMENT }, select: { id: true } });
+  if (existing) await prisma.banner.update({ where: { id: existing.id }, data: payload });
+  else await prisma.banner.create({ data: payload });
+  revalidatePath('/', 'layout');
+  revalidatePath('/admin/homepage');
 }
 
 // =============================================================

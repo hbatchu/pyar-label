@@ -60,6 +60,18 @@ export async function renderOrderConfirmationEmail(o: OrderEmailInput): Promise<
         <tr style="font-weight:700;font-size:16px;"><td style="padding-top:8px;">Total</td><td align="right" style="padding-top:8px;color:#6B0F1A;">${formatInr(o.grandTotal)}</td></tr>
       </table>
 
+      <div style="margin-top:24px;padding:16px;border:2px solid #6B0F1A;background:#FBEFEF;border-radius:6px;">
+        <div style="font-weight:700;font-size:15px;color:#6B0F1A;text-transform:uppercase;letter-spacing:0.04em;">
+          📹 Record a 360° unboxing video
+        </div>
+        <div style="margin-top:6px;color:#2A1F1A;font-size:14px;line-height:1.5;">
+          A continuous 360° video of you opening the <u>sealed</u> package is <strong style="color:#6B0F1A;">mandatory</strong>
+          for any package issue. If your parcel arrives damaged, tampered, or with a wrong/missing item, we can only
+          process a refund or replacement when you share this video. Please start filming <strong>before</strong> breaking
+          the seal and show all sides of the package.
+        </div>
+      </div>
+
       <div style="margin-top:24px;padding:16px;background:#FBF4E6;border-radius:4px;">
         <div style="font-weight:600;margin-bottom:4px;">Shipping to</div>
         <div style="color:#5C4A42;font-size:14px;line-height:1.5;">
