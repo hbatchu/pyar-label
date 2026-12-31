@@ -36,6 +36,7 @@ export function Footer() {
               </li>
             )}
             <li><Link href="/account/orders" className={link}>Track your order</Link></li>
+            <li><Link href="/feedback" className={link}>Share feedback</Link></li>
             <li><Link href="/account" className={link}>Your account</Link></li>
             <li><a href={YOUTUBE_URL} target="_blank" rel="noopener noreferrer" className={link}>PYAR on YouTube</a></li>
           </ul>

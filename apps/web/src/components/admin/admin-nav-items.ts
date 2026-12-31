@@ -9,6 +9,8 @@ import {
   Megaphone,
   Newspaper,
   ToggleLeft,
+  Quote,
+  MessageSquare,
   Image as ImageIcon,
 } from 'lucide-react';
 
@@ -28,6 +30,8 @@ export const ADMIN_NAV = [
   { href: '/admin/banners', label: 'Sale Banner', icon: Megaphone },
   { href: '/admin/blog', label: 'Journal', icon: Newspaper },
   { href: '/admin/reviews', label: 'Reviews', icon: Star },
+  { href: '/admin/testimonials', label: 'Testimonials', icon: Quote },
+  { href: '/admin/feedback', label: 'Feedback', icon: MessageSquare },
   { href: '/admin/customers', label: 'Customers', icon: Users },
   { href: '/admin/flags', label: 'Feature flags', icon: ToggleLeft },
 ];

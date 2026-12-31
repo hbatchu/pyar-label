@@ -591,6 +591,124 @@ export async function deleteReview(form: FormData) {
 }
 
 // =============================================================
+// HOME SECTIONS — "Shop by Collection" tiles + carousel slides
+// Both are stored as Banner rows with a dedicated placement so admins can
+// add / edit / reorder / remove them without a schema change.
+// =============================================================
+const HOME_CATEGORY = 'home_category';
+const HOME_SLIDE = 'home_slide';
+const HOME_PLACEMENTS = [HOME_CATEGORY, HOME_SLIDE] as const;
+
+const homeCardSchema = z.object({
+  id: z.string().cuid().optional(),
+  placement: z.enum(HOME_PLACEMENTS),
+  title: z.string().trim().min(1).max(120),
+  subtitle: z.string().trim().max(160).optional(),
+  cta: z.string().trim().max(60).optional(),
+  linkUrl: z.string().trim().min(1).max(300),
+  imageUrl: z.string().trim().url('Upload or paste an image first').max(1000),
+  sortOrder: z.coerce.number().int().min(0).max(9999).default(0),
+});
+
+export async function saveHomeCard(form: FormData) {
+  await requireStaff();
+  const data = homeCardSchema.parse(Object.fromEntries(form));
+  const payload = {
+    placement: data.placement,
+    title: data.title,
+    subtitle: data.subtitle || null,
+    cta: data.cta || null,
+    linkUrl: data.linkUrl,
+    imageUrl: data.imageUrl,
+    sortOrder: data.sortOrder,
+    active: form.get('active') === 'on',
+  };
+  if (data.id) await prisma.banner.update({ where: { id: data.id }, data: payload });
+  else await prisma.banner.create({ data: payload });
+  revalidatePath('/', 'layout');
+  revalidatePath('/admin/homepage');
+}
+
+export async function deleteHomeCard(form: FormData) {
+  await requireStaff();
+  const id = z.string().cuid().parse(form.get('id'));
+  const b = await prisma.banner.findUniqueOrThrow({ where: { id }, select: { placement: true } });
+  if (!(HOME_PLACEMENTS as readonly string[]).includes(b.placement)) throw new Error('Not a home section');
+  await prisma.banner.delete({ where: { id } });
+  revalidatePath('/', 'layout');
+  revalidatePath('/admin/homepage');
+}
+
+// =============================================================
+// TESTIMONIALS — admin-curated quotes shown on the home page
+// =============================================================
+const testimonialSchema = z.object({
+  id: z.string().cuid().optional(),
+  authorName: z.string().trim().min(2).max(120),
+  location: z.string().trim().max(120).optional(),
+  quote: z.string().trim().min(5).max(1000),
+  rating: z.preprocess(
+    (v) => (v === '' || v == null ? undefined : v),
+    z.coerce.number().int().min(1).max(5).optional(),
+  ),
+  imageUrl: z.string().trim().max(1000).optional(),
+  sortOrder: z.coerce.number().int().min(0).max(9999).default(0),
+});
+
+export async function saveTestimonial(form: FormData) {
+  await requireStaff();
+  const data = testimonialSchema.parse(Object.fromEntries(form));
+  const payload = {
+    authorName: data.authorName,
+    location: data.location || null,
+    quote: data.quote,
+    rating: data.rating ?? null,
+    imageUrl: data.imageUrl || null,
+    sortOrder: data.sortOrder,
+    active: form.get('active') === 'on',
+  };
+  if (data.id) await prisma.testimonial.update({ where: { id: data.id }, data: payload });
+  else await prisma.testimonial.create({ data: payload });
+  revalidatePath('/', 'layout');
+  revalidatePath('/admin/testimonials');
+}
+
+export async function toggleTestimonial(form: FormData) {
+  await requireStaff();
+  const id = z.string().cuid().parse(form.get('id'));
+  const t = await prisma.testimonial.findUniqueOrThrow({ where: { id }, select: { active: true } });
+  await prisma.testimonial.update({ where: { id }, data: { active: !t.active } });
+  revalidatePath('/', 'layout');
+  revalidatePath('/admin/testimonials');
+}
+
+export async function deleteTestimonial(form: FormData) {
+  await requireStaff();
+  await prisma.testimonial.delete({ where: { id: z.string().cuid().parse(form.get('id')) } });
+  revalidatePath('/', 'layout');
+  revalidatePath('/admin/testimonials');
+}
+
+// =============================================================
+// FEEDBACK — public /feedback submissions; admin can hide / delete
+// =============================================================
+export async function toggleFeedbackHidden(form: FormData) {
+  await requireStaff();
+  const id = z.string().cuid().parse(form.get('id'));
+  const f = await prisma.feedback.findUniqueOrThrow({ where: { id }, select: { hidden: true } });
+  await prisma.feedback.update({ where: { id }, data: { hidden: !f.hidden } });
+  revalidatePath('/feedback');
+  revalidatePath('/admin/feedback');
+}
+
+export async function deleteFeedback(form: FormData) {
+  await requireStaff();
+  await prisma.feedback.delete({ where: { id: z.string().cuid().parse(form.get('id')) } });
+  revalidatePath('/feedback');
+  revalidatePath('/admin/feedback');
+}
+
+// =============================================================
 // FEATURE FLAGS
 // =============================================================
 const VALID_FLAG_KEYS = FLAGS.map((f) => f.key) as [FlagKey, ...FlagKey[]];

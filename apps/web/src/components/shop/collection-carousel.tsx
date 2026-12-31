@@ -59,7 +59,7 @@ export function CollectionCarousel({ slides }: { slides: CarouselSlide[] }) {
         >
           {slides.map((s, i) => (
             <div
-              key={s.href}
+              key={i}
               className="w-full flex-shrink-0"
               aria-hidden={i !== index}
               role="group"
@@ -121,7 +121,7 @@ export function CollectionCarousel({ slides }: { slides: CarouselSlide[] }) {
             <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-2 rounded-full bg-ink-900/30 px-3 py-1.5 backdrop-blur">
               {slides.map((s, i) => (
                 <button
-                  key={s.href}
+                  key={i}
                   type="button"
                   onClick={() => go(i)}
                   aria-label={`Go to ${s.title}`}

@@ -835,6 +835,35 @@ model Newsletter {
   createdAt  DateTime @default(now())
 }
 
+// Admin-curated customer testimonials shown near the bottom of the home page.
+model Testimonial {
+  id         String   @id @default(cuid())
+  authorName String
+  location   String?  // e.g. "Hyderabad"
+  quote      String   @db.Text
+  rating     Int?     // 1–5, optional
+  imageUrl   String?  // optional customer / outfit photo
+  sortOrder  Int      @default(0)
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  @@index([active, sortOrder])
+}
+
+// Public, no-login feedback (the /feedback page). Offline customers reference the
+// dress code(s) they bought and leave feedback + an optional photo. Shown publicly
+// right away; an admin can hide or delete any entry.
+model Feedback {
+  id         String   @id @default(cuid())
+  name       String?  // optional display name
+  dressCodes String[] // one or more style codes, e.g. ["AR001", "KS014"]
+  body       String   @db.Text
+  photoUrl   String?
+  hidden     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  @@index([hidden, createdAt])
+}
+
 // =============================================================
 // FEATURE FLAGS — runtime toggles managed from the admin panel
 // =============================================================

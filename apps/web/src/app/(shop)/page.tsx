@@ -7,6 +7,7 @@ import { CollectionCarousel, type CarouselSlide } from '@/components/shop/collec
 import { TrustBar } from '@/components/shop/trust-bar';
 import { ProductGrid } from '@/components/shop/product-card';
 import { RecentlyViewed } from '@/components/shop/recently-viewed';
+import { Testimonials } from '@/components/shop/testimonials';
 import { isFlagEnabled } from '@/lib/flags';
 import { cardInclude, toCards, type ProductCardData } from '@/lib/catalog';
 import { prisma } from '@/lib/db';
@@ -15,13 +16,14 @@ import { YOUTUBE_URL } from '@/lib/brand';
 
 export const metadata: Metadata = buildMetadata({ title: 'PYAR The Ethnic Label | Kurta Sets, Dresses & Anarkalis for Women' });
 
-const COLLECTIONS = [
+// Defaults used only when an admin has not added any home sections yet.
+const DEFAULT_COLLECTIONS = [
   { title: 'Kurta Sets', href: '/collections/kurta-sets', image: '/images/products/turquoise-zari-1.jpg' },
   { title: 'Anarkalis', href: '/collections/anarkalis', image: '/images/products/rose-pink-1.jpg' },
   { title: 'Dresses', href: '/collections/dresses', image: '/images/products/gingham-frock-1.jpg' },
 ];
 
-const CAROUSEL_SLIDES: CarouselSlide[] = [
+const DEFAULT_SLIDES: CarouselSlide[] = [
   {
     title: 'Dresses',
     subtitle: 'Easy, everyday elegance',
@@ -47,6 +49,23 @@ const CAROUSEL_SLIDES: CarouselSlide[] = [
 
 export default async function HomePage() {
   const heroBanner = await prisma.banner.findFirst({ where: { placement: 'home_hero', active: true } });
+  const [slideRows, categoryRows, testimonialRows] = await Promise.all([
+    prisma.banner.findMany({ where: { placement: 'home_slide', active: true }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] }),
+    prisma.banner.findMany({ where: { placement: 'home_category', active: true }, orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] }),
+    prisma.testimonial.findMany({ where: { active: true }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }], take: 12 }),
+  ]);
+  const slides: CarouselSlide[] = slideRows.length
+    ? slideRows.map((b) => ({
+        title: b.title ?? '',
+        subtitle: b.subtitle ?? '',
+        cta: b.cta ?? 'Shop now',
+        href: b.linkUrl ?? '/collections/all',
+        image: b.imageUrl,
+      }))
+    : DEFAULT_SLIDES;
+  const collections = categoryRows.length
+    ? categoryRows.map((b) => ({ title: b.title ?? '', href: b.linkUrl ?? '/collections/all', image: b.imageUrl }))
+    : DEFAULT_COLLECTIONS;
   const rows = await prisma.product.findMany({ where: { status: 'ACTIVE' }, include: cardInclude, orderBy: { publishedAt: 'desc' } });
   const products = await toCards(rows);
   const videos = rows
@@ -77,13 +96,13 @@ export default async function HomePage() {
         }
       />
 
-      <CollectionCarousel slides={CAROUSEL_SLIDES} />
+      <CollectionCarousel slides={slides} />
 
       <section className="container pt-14 text-center md:pt-20">
         <h2 className="font-display text-4xl text-maroon-600 md:text-5xl">Shop by Collection</h2>
         <div className="mt-10 flex flex-wrap items-start justify-center gap-6 md:gap-12">
-          {COLLECTIONS.map((c) => (
-            <Link key={c.href} href={c.href} className="group block w-28 sm:w-36 md:w-44">
+          {collections.map((c, i) => (
+            <Link key={i} href={c.href} className="group block w-28 sm:w-36 md:w-44">
               <div className="relative mx-auto aspect-square w-full overflow-hidden rounded-full border-2 border-gold-300 shadow-soft">
                 <Image src={c.image} alt="" fill sizes="(min-width:768px) 11rem, 7rem" className="object-cover transition-transform duration-700 group-hover:scale-110" />
               </div>
@@ -120,6 +139,17 @@ export default async function HomePage() {
       <Shelf title="New arrivals" href="/collections/new-arrivals" products={newest} />
 
       {showRecentlyViewed && <RecentlyViewed />}
+
+      <Testimonials
+        items={testimonialRows.map((t) => ({
+          id: t.id,
+          authorName: t.authorName,
+          location: t.location,
+          quote: t.quote,
+          rating: t.rating,
+          imageUrl: t.imageUrl,
+        }))}
+      />
 
       <div className="mt-20">
         <TrustBar />

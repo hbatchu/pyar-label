@@ -1,11 +1,14 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
 
-export const DEFAULT_PROMO = 'Free shipping across India on every order';
+export const DEFAULT_PROMO = '✨ Free shipping across India on every order ✨';
+
+const FALLBACK_CLS =
+  'bg-maroon-600 px-4 py-2.5 text-center text-sm font-semibold uppercase tracking-[0.12em] text-ivory-100 sm:text-base md:text-lg';
 
 /** Static default bar — also the streaming fallback while the DB is queried. */
 export function PromoBarFallback() {
-  return <p className="bg-maroon-600 px-4 py-2 text-center text-sm text-ivory-100">{DEFAULT_PROMO}</p>;
+  return <p className={FALLBACK_CLS}>{DEFAULT_PROMO}</p>;
 }
 
 /**
@@ -27,7 +30,7 @@ export async function PromoBanner() {
   });
 
   if (!banner) {
-    return <PromoBarFallback />;
+    return <p className={FALLBACK_CLS}>{DEFAULT_PROMO}</p>;
   }
 
   const content = (
@@ -41,7 +44,7 @@ export async function PromoBanner() {
   );
 
   const cls =
-    'block bg-gold-gradient px-4 py-2 text-center text-sm font-medium text-maroon-700';
+    'block bg-gold-gradient px-4 py-2.5 text-center text-sm font-semibold tracking-wide text-maroon-700 sm:text-base md:text-lg';
 
   return banner.linkUrl ? (
     <Link href={banner.linkUrl} className={`${cls} transition-[filter] hover:brightness-105`}>
