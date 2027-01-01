@@ -20,6 +20,21 @@ import type { Metadata } from 'next';
 // change, and when checkout holds / a failed payment releases stock.
 export const revalidate = 600;
 
+/**
+ * Pre-build active products at deploy time. Without this, Next 14 renders a
+ * dynamic-segment page on every request (no CDN caching). Products added later
+ * are built on first visit and then cached like the rest.
+ */
+export async function generateStaticParams() {
+  try {
+    const rows = await prisma.product.findMany({ where: { status: 'ACTIVE' }, select: { slug: true } });
+    return rows.map((r) => ({ slug: r.slug }));
+  } catch (err) {
+    console.error('[product] generateStaticParams: DB unreachable, building on demand', err);
+    return [];
+  }
+}
+
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const p = await prisma.product.findUnique({
     where: { slug: params.slug },
