@@ -864,6 +864,39 @@ model Feedback {
   @@index([hidden, createdAt])
 }
 
+// Monthly #WearPyar photo contest. One row per calendar month (IST), created
+// automatically the first time the month's page is opened; admin edits prize/copy.
+model Giveaway {
+  id          String          @id @default(cuid())
+  month       String          @unique // "2027-01" (Asia/Kolkata calendar month)
+  title       String
+  prize       String
+  description String?         @db.Text
+  announcedAt DateTime?       // results announced + emails sent
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  entries     GiveawayEntry[]
+}
+
+model GiveawayEntry {
+  id         String    @id @default(cuid())
+  giveawayId String
+  giveaway   Giveaway  @relation(fields: [giveawayId], references: [id], onDelete: Cascade)
+  name       String
+  email      String    // lower-cased; one entry per email per month
+  phone      String?
+  instagram  String?   // handle without @
+  caption    String?   @db.Text
+  photoUrl   String
+  approved   Boolean   @default(false) // shown in the public gallery
+  winner     Boolean   @default(false)
+  marketing  Boolean   @default(false) // opted in to offers by email
+  notifiedAt DateTime? // winner / consolation email sent
+  createdAt  DateTime  @default(now())
+  @@unique([giveawayId, email])
+  @@index([giveawayId, approved, createdAt])
+}
+
 // =============================================================
 // FEATURE FLAGS — runtime toggles managed from the admin panel
 // =============================================================

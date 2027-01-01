@@ -402,6 +402,10 @@ export async function saveCoupon(form: FormData) {
       const n = toNumOrNull(form.get('usageLimit'));
       return n == null ? null : Math.trunc(n);
     })(),
+    perUserLimit: (() => {
+      const n = toNumOrNull(form.get('perUserLimit'));
+      return n == null || n < 1 ? null : Math.trunc(n);
+    })(),
     startsAt: toDateOrNull(form.get('startsAt')),
     endsAt: toDateOrNull(form.get('endsAt')),
     active: form.get('active') === 'on',

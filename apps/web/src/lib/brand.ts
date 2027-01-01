@@ -1,6 +1,8 @@
 export const WHATSAPP_NUMBER = '918639227298';
 export const WHATSAPP_DISPLAY = '+91 86392 27298';
 export const YOUTUBE_URL = 'https://www.youtube.com/@PYARTheEthnicLabel';
+export const INSTAGRAM_HANDLE = 'pyar_theethniclabel';
+export const INSTAGRAM_URL = `https://www.instagram.com/${INSTAGRAM_HANDLE}/`;
 
 /** Public WhatsApp community / broadcast invite link, set per environment. */
 export const WHATSAPP_COMMUNITY_URL =

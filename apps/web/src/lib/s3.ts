@@ -49,7 +49,7 @@ export async function putObject(opts: {
 }
 
 /** Namespaced object key: products/<uuid>/<random>-<name>.<ext> */
-export function buildMediaKey(opts: { folder: 'products' | 'reviews' | 'banners' | 'feedback'; filename: string }) {
+export function buildMediaKey(opts: { folder: 'products' | 'reviews' | 'banners' | 'feedback' | 'giveaway'; filename: string }) {
   const ext = (opts.filename.split('.').pop() ?? 'bin').toLowerCase();
   const id = crypto.randomUUID();
   return `${opts.folder}/${id}/${Date.now()}.${ext}`;

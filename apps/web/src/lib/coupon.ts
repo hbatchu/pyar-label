@@ -37,6 +37,20 @@ export async function evaluateCoupon(
   if (coupon.usageLimit != null && coupon.usageCount >= coupon.usageLimit)
     return { error: 'This coupon has been fully redeemed.' };
 
+  // Once-per-customer codes (e.g. GIVEAWAY100). Counts this customer's orders
+  // that went through; unpaid, failed and cancelled orders don't use it up.
+  if (coupon.perUserLimit != null) {
+    if (!cart.userId) return { error: 'Sign in to use this coupon.' };
+    const used = await prisma.order.count({
+      where: {
+        userId: cart.userId,
+        couponCode: coupon.code,
+        status: { notIn: ['PENDING', 'FAILED', 'CANCELLED'] },
+      },
+    });
+    if (used >= coupon.perUserLimit) return { error: 'You have already used this coupon.' };
+  }
+
   const subtotal = subtotalOf(cart);
   if (subtotal <= 0) return { error: 'Your bag is empty.' };
   if (coupon.minCartTotal != null && subtotal < Number(coupon.minCartTotal))

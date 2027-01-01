@@ -11,6 +11,7 @@ import {
   ToggleLeft,
   Quote,
   MessageSquare,
+  Gift,
   Image as ImageIcon,
 } from 'lucide-react';
 
@@ -32,6 +33,7 @@ export const ADMIN_NAV = [
   { href: '/admin/reviews', label: 'Reviews', icon: Star },
   { href: '/admin/testimonials', label: 'Testimonials', icon: Quote },
   { href: '/admin/feedback', label: 'Feedback', icon: MessageSquare },
+  { href: '/admin/giveaway', label: 'Giveaway', icon: Gift },
   { href: '/admin/customers', label: 'Customers', icon: Users },
   { href: '/admin/flags', label: 'Feature flags', icon: ToggleLeft },
 ];

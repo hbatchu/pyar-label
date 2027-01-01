@@ -15,6 +15,8 @@ import { prisma } from '@/lib/db';
 import { buildMetadata } from '@/lib/seo';
 import { YOUTUBE_URL } from '@/lib/brand';
 import { ensureHomeSectionDefaults, HOME_SLIDE, HOME_CATEGORY } from '@/lib/home-sections';
+import { ensureGiveaway } from '@/lib/giveaway';
+import { GiveawayFeature } from '@/components/shop/giveaway-feature';
 
 // Cached and served from the CDN; rebuilt at most every 10 minutes, and right
 // away when an admin saves a change (admin actions call revalidatePath).
@@ -49,6 +51,13 @@ export default async function HomePage() {
   const shown = new Set([...bestSellers, ...trending].map((p) => p.id));
   const newest = products.filter((p) => !shown.has(p.id)).slice(0, 8);
   const showRecentlyViewed = await isFlagEnabled('recently_viewed');
+  const giveaway = await ensureGiveaway();
+  const giveawayPhotos = await prisma.giveawayEntry.findMany({
+    where: { giveawayId: giveaway.id, approved: true },
+    orderBy: { createdAt: 'desc' },
+    take: 3,
+    select: { id: true, photoUrl: true, name: true },
+  });
 
   return (
     <>
@@ -69,6 +78,12 @@ export default async function HomePage() {
       />
 
       <CollectionCarousel slides={slides} />
+
+      <GiveawayFeature
+        month={giveaway.month}
+        prize={giveaway.prize}
+        photos={giveawayPhotos.map((e) => ({ id: e.id, url: e.photoUrl, name: e.name.split(/\s+/)[0] }))}
+      />
 
       {collections.length > 0 && (
       <section className="container pt-14 text-center md:pt-20">

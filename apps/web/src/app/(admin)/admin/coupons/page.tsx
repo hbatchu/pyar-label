@@ -64,6 +64,10 @@ export default async function AdminCouponsPage() {
             <input name="usageLimit" type="number" min="1" step="1" placeholder="Unlimited" className={field} />
           </label>
           <label className={labelCls}>
+            Uses per customer
+            <input name="perUserLimit" type="number" min="1" step="1" placeholder="Unlimited" className={field} />
+          </label>
+          <label className={labelCls}>
             Starts
             <input name="startsAt" type="datetime-local" className={field} />
           </label>
@@ -111,6 +115,7 @@ export default async function AdminCouponsPage() {
                 <td className="px-4 py-3 text-xs">
                   {c.usageCount}
                   {c.usageLimit ? ` / ${c.usageLimit}` : ''}
+                  {c.perUserLimit ? <div className="text-ink-500">{c.perUserLimit}× per customer</div> : null}
                 </td>
                 <td className="px-4 py-3">
                   <span className={c.active ? 'text-green-700' : 'text-ink-500'}>

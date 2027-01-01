@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Logo } from './logo';
 import { WhatsAppIcon } from '@/components/ui/whatsapp-icon';
-import { NAV, WHATSAPP_COMMUNITY_URL, YOUTUBE_URL, whatsappLink } from '@/lib/brand';
+import { INSTAGRAM_URL, NAV, WHATSAPP_COMMUNITY_URL, YOUTUBE_URL, whatsappLink } from '@/lib/brand';
 
 const link = 'text-ink-800 hover:text-maroon-600 hover:underline';
 
@@ -37,8 +37,10 @@ export function Footer() {
             )}
             <li><Link href="/account/orders" className={link}>Track your order</Link></li>
             <li><Link href="/feedback" className={link}>Share feedback</Link></li>
+            <li><Link href="/giveaway" className={link}>#WearPyar giveaway</Link></li>
             <li><Link href="/account" className={link}>Your account</Link></li>
             <li><a href={YOUTUBE_URL} target="_blank" rel="noopener noreferrer" className={link}>PYAR on YouTube</a></li>
+            <li><a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className={link}>PYAR on Instagram</a></li>
           </ul>
         </div>
         <div>
