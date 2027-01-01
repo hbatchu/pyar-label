@@ -9,6 +9,7 @@ import { sendEmailAsync } from '@/lib/email';
 import { renderOrderConfirmationEmail } from '@/lib/emails/order-confirmation';
 import { isFlagEnabled } from '@/lib/flags';
 import { pointsEarnedFor, creditPoints, debitPoints } from '@/lib/loyalty';
+import { revalidateStock } from '@/lib/revalidate-stock';
 
 /**
  * Cashfree webhook — Orders / Payments / Refunds.
@@ -176,6 +177,8 @@ export async function POST(req: Request) {
         data: { orderId: order.id, type: 'payment.failed', payload: event as unknown as object },
       });
     });
+    // Released stock is available again — refresh the cached product pages.
+    await revalidateStock({ variantIds: order.lines.map((l) => l.variantId) });
   }
 
   return NextResponse.json({ ok: true });

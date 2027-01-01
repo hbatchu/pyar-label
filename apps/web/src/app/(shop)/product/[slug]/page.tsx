@@ -16,7 +16,9 @@ import { RecentlyViewed, TrackRecentlyViewed } from '@/components/shop/recently-
 import { isFlagEnabled } from '@/lib/flags';
 import type { Metadata } from 'next';
 
-export const revalidate = 300;
+// Cached and served from the CDN. Refreshed on a timer, when an admin saves a
+// change, and when checkout holds / a failed payment releases stock.
+export const revalidate = 600;
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const p = await prisma.product.findUnique({

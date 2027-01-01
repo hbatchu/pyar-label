@@ -10,6 +10,7 @@ import { createCashfreeOrder } from '@/lib/cashfree';
 import { nextOrderNumber } from '@/lib/format';
 import { isFlagEnabled } from '@/lib/flags';
 import { maxRedeemablePoints } from '@/lib/loyalty';
+import { revalidateStock } from '@/lib/revalidate-stock';
 
 const schema = z.object({
   email: z.string().email(),
@@ -145,6 +146,9 @@ export async function POST(req: Request) {
 
     return created;
   });
+
+  // Stock is now held for this order — refresh the cached product pages.
+  await revalidateStock({ slugs: cart.lines.map((l) => l.variant.product.slug) });
 
   // Backfill the profile name for signed-in customers who never set one
   // (e.g. phone-OTP sign-ups), so they're identifiable in the admin Customers

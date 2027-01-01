@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Search, ShoppingBag, Heart, User, Menu, X } from 'lucide-react';
 import { Logo } from './logo';
 import { NAV } from '@/lib/brand';
@@ -13,13 +13,30 @@ const ICON = 'h-7 w-7 md:h-8 md:w-8';
 const ICON_BUTTON =
   'relative flex h-12 min-w-12 items-center justify-center gap-2 rounded-full px-2 text-ink-900 transition-colors hover:bg-ivory-200 hover:text-maroon-600';
 
-export function Header({ cartCount = 0 }: { cartCount?: number }) {
+export function Header() {
   const pathname = usePathname();
   const { data: session } = useSession();
+  const userId = session?.user?.id;
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [compact, setCompact] = useState(false);
   const [bump, setBump] = useState(false);
+  const [cartCount, setCartCount] = useState(0);
+
+  // The bag count is fetched in the browser (not rendered on the server) so the
+  // shop pages stay cacheable at the CDN without reading cookies.
+  const refreshCount = useCallback(async () => {
+    try {
+      const res = await fetch('/api/cart/count', { cache: 'no-store' });
+      if (res.ok) setCartCount(((await res.json()) as { count: number }).count);
+    } catch {
+      /* offline — keep the last known count */
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshCount();
+  }, [refreshCount, pathname, userId]);
 
   useEffect(() => {
     // When a product is added to the bag anywhere, pulse the bag icon.
@@ -28,13 +45,17 @@ export function Header({ cartCount = 0 }: { cartCount?: number }) {
       setBump(true);
       clearTimeout(timer);
       timer = setTimeout(() => setBump(false), 600);
+      void refreshCount();
     };
+    const onChanged = () => void refreshCount();
     window.addEventListener('cart:added', onAdded);
+    window.addEventListener('cart:changed', onChanged);
     return () => {
       window.removeEventListener('cart:added', onAdded);
+      window.removeEventListener('cart:changed', onChanged);
       clearTimeout(timer);
     };
-  }, []);
+  }, [refreshCount]);
 
   useEffect(() => {
     // Separate thresholds stop the header flickering when its own height change moves the page.

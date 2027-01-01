@@ -1,10 +1,39 @@
 'use client';
 
-import { useState } from 'react';
-import { Star } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useSession } from 'next-auth/react';
+import { Clock, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-export function ReviewForm({ productId, signedIn }: { productId: string; signedIn: boolean }) {
+/** "Your review is awaiting approval" — checked in the browser for signed-in visitors. */
+export function MyPendingReview({ productId }: { productId: string }) {
+  const { status } = useSession();
+  const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    if (status !== 'authenticated') return setPending(false);
+    let live = true;
+    fetch(`/api/reviews?productId=${encodeURIComponent(productId)}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : { pending: false }))
+      .then((d: { pending: boolean }) => live && setPending(d.pending))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [status, productId]);
+
+  if (!pending) return null;
+  return (
+    <p className="mb-6 flex items-start gap-2 rounded-md border border-gold-300 bg-gold-200/30 px-4 py-3 text-sm text-ink-800">
+      <Clock className="mt-0.5 h-4 w-4 flex-shrink-0 text-gold-500" />
+      Thanks — your review has been received and will appear here once our team approves it.
+    </p>
+  );
+}
+
+export function ReviewForm({ productId }: { productId: string }) {
+  const { status } = useSession();
+  const signedIn = status === 'authenticated';
   const [rating, setRating] = useState(0);
   const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle');
   const [error, setError] = useState('');

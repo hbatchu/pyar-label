@@ -14,6 +14,7 @@ export function CartLineActions({ lineId, quantity }: { lineId: string; quantity
       headers: { 'content-type': 'application/json' },
       body: nextQty === 0 ? undefined : JSON.stringify({ quantity: nextQty }),
     });
+    window.dispatchEvent(new CustomEvent('cart:changed')); // header bag count
     start(() => router.refresh());
   }
 

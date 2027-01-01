@@ -14,6 +14,23 @@ const schema = z.object({
 });
 
 /**
+ * Whether the signed-in visitor has a review for this product awaiting
+ * approval. Asked by the browser so the product page can stay CDN-cached.
+ */
+export async function GET(req: Request) {
+  const productId = new URL(req.url).searchParams.get('productId') ?? '';
+  const session = await getServerSession(authOptions);
+  const userId = session?.user?.id;
+  let pending = false;
+  if (userId && z.string().cuid().safeParse(productId).success) {
+    pending = Boolean(
+      await prisma.review.findFirst({ where: { productId, userId, approved: false }, select: { id: true } }),
+    );
+  }
+  return NextResponse.json({ pending }, { headers: { 'Cache-Control': 'private, no-store' } });
+}
+
+/**
  * Anyone can review a product — no sign-in or purchase needed. Signed-in
  * buyers are marked "verified purchase". Staff still approve every review
  * before it is public.

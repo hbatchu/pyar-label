@@ -1,11 +1,9 @@
 import Image from 'next/image';
-import { getServerSession } from 'next-auth';
-import { Clock, Store } from 'lucide-react';
-import { authOptions } from '@/lib/auth';
+import { Store } from 'lucide-react';
 import { prisma } from '@/lib/db';
 import { visibleReviews } from '@/lib/catalog';
 import { formatDate } from '@/lib/format';
-import { ReviewForm } from './review-form';
+import { MyPendingReview, ReviewForm } from './review-form';
 import { Stars } from './social-proof';
 import { Reveal } from '@/components/motion/reveal';
 import { CountUp } from '@/components/motion/count-up';
@@ -20,9 +18,9 @@ type Entry =
  * code, so the section never claims "no reviews" while customers have spoken.
  */
 export async function Reviews({ productId, productCode }: { productId: string; productCode?: string | null }) {
-  const session = await getServerSession(authOptions);
-  const userId = session?.user?.id;
-  const [reviews, feedback, myPending] = await Promise.all([
+  // No session here: this renders inside the CDN-cached product page. The
+  // visitor-specific bits (pending notice, name field) are client components.
+  const [reviews, feedback] = await Promise.all([
     prisma.review.findMany({ where: { productId, ...visibleReviews }, orderBy: { createdAt: 'desc' } }),
     productCode
       ? prisma.feedback.findMany({
@@ -31,9 +29,6 @@ export async function Reviews({ productId, productCode }: { productId: string; p
           take: 30,
         })
       : Promise.resolve([]),
-    userId
-      ? prisma.review.findFirst({ where: { productId, userId, approved: false }, select: { id: true } })
-      : Promise.resolve(null),
   ]);
 
   const entries: Entry[] = [
@@ -109,12 +104,7 @@ export async function Reviews({ productId, productCode }: { productId: string; p
           )}
         </div>
         <div>
-          {myPending && (
-            <p className="mb-6 flex items-start gap-2 rounded-md border border-gold-300 bg-gold-200/30 px-4 py-3 text-sm text-ink-800">
-              <Clock className="mt-0.5 h-4 w-4 flex-shrink-0 text-gold-500" />
-              Thanks — your review has been received and will appear here once our team approves it.
-            </p>
-          )}
+          <MyPendingReview productId={productId} />
           <ul className="divide-y divide-ivory-300">
             {entries.map((e) => (
               <li key={`${e.kind}-${e.id}`} className="py-6 first:pt-0">
@@ -147,7 +137,7 @@ export async function Reviews({ productId, productCode }: { productId: string; p
               </li>
             ))}
           </ul>
-          <div className="mt-8 max-w-lg"><ReviewForm productId={productId} signedIn={Boolean(userId)} /></div>
+          <div className="mt-8 max-w-lg"><ReviewForm productId={productId} /></div>
         </div>
       </div>
     </section>

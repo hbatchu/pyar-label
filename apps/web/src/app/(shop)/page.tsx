@@ -16,6 +16,10 @@ import { buildMetadata } from '@/lib/seo';
 import { YOUTUBE_URL } from '@/lib/brand';
 import { ensureHomeSectionDefaults, HOME_SLIDE, HOME_CATEGORY } from '@/lib/home-sections';
 
+// Cached and served from the CDN; rebuilt at most every 10 minutes, and right
+// away when an admin saves a change (admin actions call revalidatePath).
+export const revalidate = 600;
+
 export const metadata: Metadata = buildMetadata({ title: 'PYAR The Ethnic Label | Kurta Sets, Dresses & Anarkalis for Women' });
 
 export default async function HomePage() {
