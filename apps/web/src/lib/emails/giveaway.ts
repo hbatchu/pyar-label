@@ -46,7 +46,8 @@ export function renderGiveawayEntryEmail(opts: { name: string; month: string; pr
         ${label('What happens next')}
         1. Our team reviews your photo — approved looks appear in the gallery on our website.<br>
         2. Entries close on <strong style="color:${C.ink};">${esc(closingDateLabel(opts.month))}</strong>.<br>
-        3. We pick the most stylish, creative look and email every entrant with the results — and
+        3. Keep following <a href="${esc(INSTAGRAM_URL)}" style="color:${C.maroon};font-weight:700;text-decoration:none;">@${INSTAGRAM_HANDLE}</a> — we check before announcing winners.<br>
+        4. We pick the most stylish, creative look and email every entrant with the results — and
         <strong style="color:${C.ink};">everyone who entered gets ₹${CONSOLATION_AMOUNT} off</strong> as a thank-you.
       `)}
       ${paragraph(`Posting on Instagram too? Tag <a href="${esc(INSTAGRAM_URL)}" style="color:${C.maroon};font-weight:700;text-decoration:none;">@${INSTAGRAM_HANDLE}</a> and use <strong style="color:${C.ink};">${GIVEAWAY_HASHTAG}</strong> so we can share your look.`, 'text-align:center;')}

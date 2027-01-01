@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
+import { INSTAGRAM_HANDLE } from '@/lib/brand';
 import { prisma } from '@/lib/db';
 import { buildMediaKey, putObject } from '@/lib/s3';
 import { sendEmailAsync } from '@/lib/email';
@@ -30,19 +33,30 @@ const schema = z.object({
   instagram: z
     .string()
     .trim()
-    .transform((s) => s.replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/\/.*$/, ''))
-    .refine((s) => s === '' || /^[A-Za-z0-9._]{1,30}$/.test(s), 'That Instagram handle doesn’t look right.')
-    .optional(),
+    .transform((s) => s.replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@/, '').replace(/[/?#].*$/, ''))
+    .refine((s) => s !== '', 'Please enter your Instagram handle.')
+    .refine((s) => /^[A-Za-z0-9._]{1,30}$/.test(s), 'That Instagram handle doesn’t look right.'),
   caption: z.string().trim().max(500, 'Keep your caption under 500 characters.').optional(),
 });
 
 /**
- * Public #WearPyar entry — no login. One entry per email per month; photo
- * required. Entries join the public gallery only after staff approve them.
+ * #WearPyar entry. Requires a signed-in PYAR account and an Instagram handle,
+ * and the entrant must confirm they follow our Instagram (Instagram offers no
+ * way to check this automatically, so staff verify before picking winners).
+ * One entry per account (and per email) each month; photo required. Entries
+ * join the public gallery only after staff approve them.
  */
 export async function POST(req: Request) {
+  const session = await getServerSession(authOptions);
+  const userId = session?.user?.id;
+  if (!userId) return NextResponse.json({ error: 'Please sign in to enter the contest.' }, { status: 401 });
+
   const form = await req.formData().catch(() => null);
   if (!form) return NextResponse.json({ error: 'Invalid submission.' }, { status: 400 });
+
+  if (form.get('follows') !== 'on') {
+    return NextResponse.json({ error: `Please follow @${INSTAGRAM_HANDLE} on Instagram to enter.` }, { status: 400 });
+  }
 
   if (form.get('rules') !== 'on') {
     return NextResponse.json({ error: 'Please confirm you are 18+ and agree to the contest rules.' }, { status: 400 });
@@ -73,8 +87,8 @@ export async function POST(req: Request) {
   const giveaway = await ensureGiveaway(key);
 
   // Check before uploading so repeat entrants don't leave orphaned photos.
-  const already = await prisma.giveawayEntry.findUnique({
-    where: { giveawayId_email: { giveawayId: giveaway.id, email: data.email } },
+  const already = await prisma.giveawayEntry.findFirst({
+    where: { giveawayId: giveaway.id, OR: [{ userId }, { email: data.email }] },
     select: { id: true },
   });
   if (already) {
@@ -101,10 +115,12 @@ export async function POST(req: Request) {
     await prisma.giveawayEntry.create({
       data: {
         giveawayId: giveaway.id,
+        userId,
         name: data.name,
         email: data.email,
         phone: data.phone || null,
-        instagram: data.instagram || null,
+        instagram: data.instagram,
+        followsInstagram: true,
         caption: data.caption || null,
         photoUrl,
         marketing: form.get('marketing') === 'on',

@@ -28,7 +28,9 @@ export default function RegisterPage() {
         password: data.get('password'),
         redirect: false,
       });
-      router.push('/account');
+      // Return to where they started (e.g. /giveaway#enter, /checkout). Same-site paths only.
+      const next = new URLSearchParams(window.location.search).get('callbackUrl') ?? '';
+      router.push(/^\/(?![/\\])/.test(next) ? next : '/account');
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Something went wrong');
       setBusy(false);

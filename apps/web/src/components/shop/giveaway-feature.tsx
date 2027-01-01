@@ -41,8 +41,8 @@ export function GiveawayFeature({ month, prize, photos }: GiveawayFeatureProps) 
               <p className="mt-3 font-display text-2xl text-ivory-100 md:text-3xl">{prize}</p>
 
               <ul className="mx-auto mt-6 grid max-w-md gap-2 text-left text-ivory-200 md:mx-0">
-                <li className="flex items-center gap-3"><Camera className="h-5 w-5 flex-shrink-0 text-gold-300" strokeWidth={1.5} /> Snap a photo in your PYAR outfit</li>
-                <li className="flex items-center gap-3"><Instagram className="h-5 w-5 flex-shrink-0 text-gold-300" strokeWidth={1.5} /> Upload it on our site, tag @{INSTAGRAM_HANDLE}</li>
+                <li className="flex items-center gap-3"><Instagram className="h-5 w-5 flex-shrink-0 text-gold-300" strokeWidth={1.5} /> Follow @{INSTAGRAM_HANDLE} on Instagram</li>
+                <li className="flex items-center gap-3"><Camera className="h-5 w-5 flex-shrink-0 text-gold-300" strokeWidth={1.5} /> Sign in &amp; upload a photo in your PYAR look</li>
                 <li className="flex items-center gap-3"><Gift className="h-5 w-5 flex-shrink-0 text-gold-300" strokeWidth={1.5} /> Everyone who enters gets ₹{CONSOLATION_AMOUNT} off</li>
               </ul>
 

@@ -25,7 +25,7 @@ export function LoginTabs({ callbackUrl }: { callbackUrl: string }) {
 
       <p className="mt-6 text-center text-xs text-ink-700">
         New here?{' '}
-        <a href="/register" className="font-semibold text-maroon-600 underline">
+        <a href={`/register?callbackUrl=${encodeURIComponent(callbackUrl)}`} className="font-semibold text-maroon-600 underline">
           Create an account
         </a>
       </p>

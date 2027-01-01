@@ -160,6 +160,7 @@ model User {
   reviews         Review[]
   loyaltyTxns     LoyaltyTransaction[]
   auditLogs       AuditLog[]      @relation("ActorAuditLogs")
+  giveawayEntries GiveawayEntry[]
 
   @@index([role])
   @@index([createdAt])
@@ -882,10 +883,13 @@ model GiveawayEntry {
   id         String    @id @default(cuid())
   giveawayId String
   giveaway   Giveaway  @relation(fields: [giveawayId], references: [id], onDelete: Cascade)
+  userId     String?   // the signed-in account that entered (required for new entries)
+  user       User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
   name       String
   email      String    // lower-cased; one entry per email per month
   phone      String?
-  instagram  String?   // handle without @
+  instagram  String?   // handle without @ (required for new entries)
+  followsInstagram Boolean @default(false) // entrant confirmed they follow our Instagram (staff verify)
   caption    String?   @db.Text
   photoUrl   String
   approved   Boolean   @default(false) // shown in the public gallery
@@ -894,6 +898,7 @@ model GiveawayEntry {
   notifiedAt DateTime? // winner / consolation email sent
   createdAt  DateTime  @default(now())
   @@unique([giveawayId, email])
+  @@index([giveawayId, userId]) // one entry per account per month is enforced in /api/giveaway
   @@index([giveawayId, approved, createdAt])
 }
 

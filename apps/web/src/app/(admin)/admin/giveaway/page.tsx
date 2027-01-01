@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
 import { Button } from '@/components/ui/button';
+import { INSTAGRAM_HANDLE } from '@/lib/brand';
 import {
   CONSOLATION_CODE,
   closingDateLabel,
@@ -49,6 +50,11 @@ export default async function AdminGiveawayPage({ searchParams }: { searchParams
           A new contest opens automatically every month on{' '}
           <Link href="/giveaway" target="_blank" className="font-medium text-maroon-600 underline">/giveaway</Link>. Approve photos to
           show them in the public gallery, mark the winner(s), then announce once the month has closed.
+        </p>
+        <p className="mt-2 border-l-4 border-gold-400 bg-gold-50 px-3 py-2 text-sm text-ink-800">
+          Entrants must follow <span className="font-medium">@{INSTAGRAM_HANDLE}</span>. Instagram doesn&rsquo;t let websites check this
+          automatically, so before making someone a winner, open <span className="font-medium">Check follow</span> on their entry and confirm
+          they follow you (their profile shows &ldquo;Follows you&rdquo; when viewed from the PYAR Instagram account).
         </p>
       </div>
 
@@ -173,14 +179,29 @@ export default async function AdminGiveawayPage({ searchParams }: { searchParams
                         <span className="rounded-full bg-ivory-300 px-2 py-0.5 text-xs text-ink-700">Not shown</span>
                       )}
                       {e.notifiedAt && <span className="rounded-full bg-ivory-300 px-2 py-0.5 text-xs text-ink-700">Emailed</span>}
+                      {e.userId ? (
+                        <span className="rounded-full bg-ivory-300 px-2 py-0.5 text-xs text-ink-700">Signed-in account</span>
+                      ) : (
+                        <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-800">No account</span>
+                      )}
+                      {e.followsInstagram ? (
+                        <span className="rounded-full bg-ivory-300 px-2 py-0.5 text-xs text-ink-700">Says they follow</span>
+                      ) : (
+                        <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-800">Follow not confirmed</span>
+                      )}
                     </div>
                     <p className="font-medium text-ink-900">{e.name}</p>
                     <p className="truncate text-ink-700">{e.email}</p>
                     {e.phone && <p className="text-ink-700">{e.phone}</p>}
                     {e.instagram && (
-                      <a href={`https://instagram.com/${e.instagram}`} target="_blank" rel="noopener noreferrer" className="text-maroon-600 underline">
-                        @{e.instagram}
-                      </a>
+                      <p>
+                        <a href={`https://www.instagram.com/${e.instagram}/`} target="_blank" rel="noopener noreferrer" className="text-maroon-600 underline">
+                          @{e.instagram}
+                        </a>
+                        <a href={`https://www.instagram.com/${e.instagram}/`} target="_blank" rel="noopener noreferrer" className="ml-2 rounded border border-maroon-600 px-1.5 py-0.5 text-xs font-medium text-maroon-600 hover:bg-maroon-600 hover:text-ivory-100">
+                          Check follow
+                        </a>
+                      </p>
                     )}
                     {e.caption && <p className="mt-1 line-clamp-3 text-ink-700">{e.caption}</p>}
                     <p className="mt-1 text-xs text-ink-500">

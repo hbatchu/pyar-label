@@ -98,8 +98,8 @@ export default async function GiveawayPage() {
         </Reveal>
         <Stagger className="mx-auto mt-10 grid max-w-5xl gap-6 md:grid-cols-3">
           {[
-            { icon: Camera, title: 'Style & snap', text: 'Wear your favourite PYAR piece and take your best photo.' },
-            { icon: Instagram, title: 'Upload it here', text: `Enter below with your photo. Posting on Instagram too? Tag @${INSTAGRAM_HANDLE} and add ${GIVEAWAY_HASHTAG}.` },
+            { icon: Instagram, title: 'Follow us', text: `Follow @${INSTAGRAM_HANDLE} on Instagram — it’s required to enter.` },
+            { icon: Camera, title: 'Sign in & upload', text: `Sign in to your PYAR account and upload a photo in your PYAR look. Posting it too? Tag us and add ${GIVEAWAY_HASHTAG}.` },
             { icon: Trophy, title: 'Win', text: 'Our team picks the most stylish, creative look of the month.' },
           ].map((s, i) => (
             <StaggerItem key={s.title} className="rounded-lg border border-ivory-300 bg-ivory-50 p-6 text-center">
@@ -126,7 +126,7 @@ export default async function GiveawayPage() {
         <div className="container max-w-2xl">
           <Reveal className="mb-8 text-center">
             <h2 className="font-display text-4xl text-maroon-600">Enter the {month} contest</h2>
-            <p className="mt-2 text-ink-700">One entry per person each month. No purchase or account needed.</p>
+            <p className="mt-2 text-ink-700">Sign in to enter · one entry per account each month · no purchase needed.</p>
           </Reveal>
           <GiveawayForm monthLabel={month} closing={closing} />
         </div>
@@ -192,7 +192,8 @@ export default async function GiveawayPage() {
           <h2 className="font-display text-3xl text-maroon-600">Contest rules</h2>
           <ol className="mt-5 list-decimal space-y-2 pl-5 text-ink-800">
             <li>The {GIVEAWAY_HASHTAG} contest runs every calendar month (India time). Each month is a separate contest; entries close at 11:59 pm on the last day of the month.</li>
-            <li>Open to residents of India aged 18 or over. One entry per person (per email address) each month. No purchase is necessary.</li>
+            <li>Open to residents of India aged 18 or over with a PYAR account. You must be signed in to enter, and may enter once per account (and per email address) each month. No purchase is necessary.</li>
+            <li>You must follow <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="text-maroon-600 underline underline-offset-2">@{INSTAGRAM_HANDLE}</a> on Instagram from the handle you give us, and keep following until results are announced. We check winners before announcing; entries that don&rsquo;t follow are disqualified.</li>
             <li>Your photo must be your own, show you (or the person whose permission you have) wearing PYAR, and must not contain anything offensive. We may decline any entry.</li>
             <li>Winners are chosen by the PYAR team on style, creativity and photo quality — this is a judged contest, not a lucky draw.</li>
             <li>Winners are announced on this page and notified by email after the month closes. The prize must be claimed within 7 days of notification; it cannot be exchanged for cash.</li>
