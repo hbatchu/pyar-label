@@ -902,6 +902,29 @@ model GiveawayEntry {
   @@index([giveawayId, approved, createdAt])
 }
 
+// Third-party API credentials that must be refreshed at runtime (e.g. the
+// Instagram long-lived token, which expires after ~60 days unless refreshed).
+model IntegrationToken {
+  key         String    @id // "instagram"
+  token       String    @db.Text
+  accountName String?   // e.g. the Instagram username it belongs to
+  expiresAt   DateTime?
+  refreshedAt DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+// Instagram posts copied into the catalogue: photos are re-hosted on our S3
+// (Instagram image links expire), then finished as a product in the admin.
+model InstagramImport {
+  mediaId   String   @id // Instagram media id
+  permalink String?
+  caption   String?  @db.Text
+  imageUrls String[] // our S3 copies, in post order
+  productId String?  // set once the product is created
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 // =============================================================
 // FEATURE FLAGS — runtime toggles managed from the admin panel
 // =============================================================

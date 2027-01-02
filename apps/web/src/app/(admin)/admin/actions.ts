@@ -364,6 +364,12 @@ export async function createProduct(form: FormData) {
     },
   });
 
+  // Created from an Instagram post? Mark the post as done on /admin/instagram.
+  const igMediaId = String(form.get('instagramMediaId') ?? '');
+  if (/^\d+$/.test(igMediaId)) {
+    await prisma.instagramImport.updateMany({ where: { mediaId: igMediaId }, data: { productId: created.id } });
+  }
+
   reindexProductSafe(created.id);
   revalidatePath('/', 'layout');
   redirect('/admin/products');

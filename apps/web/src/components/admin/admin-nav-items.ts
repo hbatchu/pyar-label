@@ -12,6 +12,7 @@ import {
   Quote,
   MessageSquare,
   Gift,
+  Instagram,
   Image as ImageIcon,
 } from 'lucide-react';
 
@@ -25,6 +26,7 @@ export const ADMIN_NAV = [
   { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/admin/orders', label: 'Orders', icon: ShoppingCart },
   { href: '/admin/products', label: 'Products', icon: Package },
+  { href: '/admin/instagram', label: 'Instagram', icon: Instagram },
   { href: '/admin/inventory', label: 'Inventory', icon: Boxes },
   { href: '/admin/coupons', label: 'Coupons', icon: Ticket },
   { href: '/admin/homepage', label: 'Home Banner', icon: ImageIcon },

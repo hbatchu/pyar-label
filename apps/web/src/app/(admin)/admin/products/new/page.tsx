@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import { DRESS_TYPES } from '@/lib/brand';
 import { ProductImageUploader } from '@/components/admin/product-image-uploader';
 import { SizeStockEditor } from '@/components/admin/size-stock-editor';
+import { prisma } from '@/lib/db';
+import { suggestDescription, suggestDressType, suggestPrice, suggestTitle } from '@/lib/instagram';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +13,22 @@ const field =
   'mt-1 block w-full border border-ivory-400 bg-white px-3 py-2 text-sm focus:border-maroon-600 focus:outline-none';
 const labelCls = 'block text-sm font-medium text-ink-800';
 
-export default function NewProductPage() {
+export default async function NewProductPage({ searchParams }: { searchParams: { ig?: string } }) {
+  // Pre-fill from an Instagram post copied on /admin/instagram.
+  const ig =
+    searchParams.ig && /^\d+$/.test(searchParams.ig)
+      ? await prisma.instagramImport.findUnique({ where: { mediaId: searchParams.ig } })
+      : null;
+  const caption = ig?.caption ?? '';
+  const prefill = ig
+    ? {
+        title: suggestTitle(caption),
+        description: suggestDescription(caption),
+        price: suggestPrice(caption),
+        dressType: suggestDressType(caption),
+      }
+    : null;
+
   return (
     <div className="max-w-3xl">
       <div className="flex items-center justify-between">
@@ -21,16 +38,30 @@ export default function NewProductPage() {
         </Link>
       </div>
 
+      {ig && (
+        <div className="mt-6 border border-gold-300 bg-gold-50 px-4 py-3 text-sm text-ink-800">
+          Filled in from your{' '}
+          {ig.permalink ? (
+            <a href={ig.permalink} target="_blank" rel="noopener noreferrer" className="font-medium text-maroon-600 underline">Instagram post</a>
+          ) : (
+            'Instagram post'
+          )}{' '}
+          — {ig.imageUrls.length} photo{ig.imageUrls.length === 1 ? '' : 's'} copied. Check the title, description and price, and add
+          the dress code, sizes and stock.
+        </div>
+      )}
+
       <form action={createProduct} className="mt-8 space-y-6">
+        {ig && <input type="hidden" name="instagramMediaId" value={ig.mediaId} />}
         <div className="grid gap-5 sm:grid-cols-2">
           <label className={`${labelCls} sm:col-span-2`}>
             Title *
-            <input name="title" required maxLength={160} placeholder="Fuchsia Bloom Kurta Set" className={field} />
+            <input name="title" required maxLength={160} placeholder="Fuchsia Bloom Kurta Set" defaultValue={prefill?.title} className={field} />
           </label>
 
           <label className={labelCls}>
             Dress code *
-            <select name="dressType" required defaultValue="" className={field}>
+            <select name="dressType" required defaultValue={prefill?.dressType ?? ''} className={field}>
               <option value="" disabled>
                 Choose a type…
               </option>
@@ -50,12 +81,12 @@ export default function NewProductPage() {
 
           <label className={`${labelCls} sm:col-span-2`}>
             Description *
-            <textarea name="description" required rows={4} minLength={5} className={field} />
+            <textarea name="description" required rows={ig ? 8 : 4} minLength={5} defaultValue={prefill?.description} className={field} />
           </label>
 
           <label className={labelCls}>
             Price (₹) *
-            <input name="price" type="number" min="1" step="1" required placeholder="1199" className={field} />
+            <input name="price" type="number" min="1" step="1" required placeholder="1199" defaultValue={prefill?.price} className={field} />
           </label>
 
           <label className={labelCls}>
@@ -88,7 +119,7 @@ export default function NewProductPage() {
           <div className="sm:col-span-2">
             <span className={labelCls}>Images</span>
             <div className="mt-1">
-              <ProductImageUploader name="images" />
+              <ProductImageUploader name="images" initialUrls={ig?.imageUrls} />
             </div>
             <span className="mt-1 block text-xs text-ink-500">Upload photos (or paste URLs). The first image is the main one.</span>
           </div>

@@ -15,14 +15,17 @@ export function ProductImageUploader({
   name,
   productId,
   compact,
+  initialUrls,
 }: {
   name?: string;
   productId?: string;
   compact?: boolean;
+  /** Pre-filled images (e.g. copied from an Instagram post). */
+  initialUrls?: string[];
 }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [urls, setUrls] = useState<string[]>([]);
+  const [urls, setUrls] = useState<string[]>(initialUrls ?? []);
   const [urlDraft, setUrlDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
